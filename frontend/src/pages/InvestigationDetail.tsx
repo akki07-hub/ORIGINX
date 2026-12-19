@@ -32,7 +32,7 @@ function AuthCard({ title, full, plain, check }: { title: string; full: string; 
   const r = check?.result ?? 'skipped'
   const tone = AUTH_TEXT[r]?.tone ?? 'neutral'
   const Icon = tone === 'good' ? ShieldCheck : tone === 'bad' ? ShieldX : ShieldQuestion
-  const { result: _r, reason, signatures, ...rest } = check ?? ({} as AuthCheck)
+  const reason = check?.reason
   return (
     <Card size="sm">
       <CardContent className="space-y-2">
@@ -42,9 +42,6 @@ function AuthCard({ title, full, plain, check }: { title: string; full: string; 
         </div>
         <div className="text-sm">{plain}: <AuthResult result={r} /></div>
         <p className="text-xs text-muted-foreground">{String(reason ?? '')}</p>
-        <Details label="Technical details">
-          <pre className="max-h-60 overflow-auto rounded bg-muted/40 p-2 text-[11px] leading-relaxed">{JSON.stringify({ ...rest, ...(signatures ? { signatures } : {}) }, null, 2)}</pre>
-        </Details>
       </CardContent>
     </Card>
   )
