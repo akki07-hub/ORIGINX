@@ -38,12 +38,12 @@ async def run_investigation(db, user: dict, *, raw: bytes | None = None, text: s
     parsed = parse_email(raw) if raw is not None else parse_pasted(text or "")
     if raw is None and not parsed["content_only"]:
         raw = (text or "").encode("utf-8", errors="replace")  # pasted full email: keep its bytes for DKIM attempt
-    ev = evidence.store_file(owner, raw if raw is not None else (text or "").encode(), "evidence",
+    ev = await evidence.store_file(db, owner, raw if raw is not None else (text or "").encode(), "evidence",
                              ".eml" if raw is not None else ".txt")
     attachments_meta = []
     for a in parsed["attachments"]:
         data = a.pop("_data")
-        meta = evidence.store_file(owner, data, "attachments", ".bin")  # inert extension: never opened
+        meta = await evidence.store_file(db, owner, data, "attachments", ".bin")  # inert extension: never opened
         attachments_meta.append({**a, "stored_path": meta["path"]})
     parsed["attachments"] = attachments_meta
     mark("evidence_preserved", f"Original stored, SHA-256 {ev['sha256']}")

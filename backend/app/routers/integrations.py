@@ -49,7 +49,11 @@ def _configured(provider: str) -> bool:
 
 
 def _fernet() -> Fernet:
-    return Fernet(settings.token_encryption_key.encode())
+    key = settings.token_encryption_key
+    try:
+        return Fernet(key.encode())
+    except ValueError:  # any other secret (e.g. one a host generated): derive a valid Fernet key from it
+        return Fernet(base64.urlsafe_b64encode(hashlib.sha256(key.encode()).digest()))
 
 
 def _redirect_uri(provider: str) -> str:

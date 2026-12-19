@@ -1,0 +1,12 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+backend/storage
+backend/geoip
+backend/.env
+backend/.mongo-admin.env
+.git
+.claude
+docs

@@ -39,7 +39,8 @@ def test_oauth_state_pkce_and_encrypted_tokens(client, monkeypatch):
     assert "SECRET" not in str(row) and row["account"] == "me@example.com"
     conns = client.get("/api/integrations").json()
     assert next(c for c in conns if c["provider"] == "gmail")["connected"] is True
-    assert client.post("/api/integrations/gmail/messages/..%2Fetc/analyze").status_code in (400, 404)
+    # rejected either way: 405 when the frontend catch-all (GET only) is mounted, 400/404 otherwise
+    assert client.post("/api/integrations/gmail/messages/..%2Fetc/analyze").status_code in (400, 404, 405)
     assert client.delete("/api/integrations/gmail").json()["deleted"] == 1
 
 

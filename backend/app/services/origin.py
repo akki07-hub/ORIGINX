@@ -27,7 +27,7 @@ def _record(source: str, status: str, result: dict | None = None, note: str = ""
 
 @lru_cache(maxsize=2)
 def _reader(path: str):
-    return maxminddb.open_database(path)
+    return maxminddb.open_database(path, mode=maxminddb.MODE_MMAP)  # mmap: don't load 125 MB into a small host's RAM
 
 
 GEO_SOURCE = "Geolocation database"

@@ -1,8 +1,11 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+# Render sets this to the service's public https URL; locally the Vite dev server is the browser-facing origin.
+PUBLIC_URL = os.environ.get("RENDER_EXTERNAL_URL", "http://localhost:5173")
 
 
 class Settings(BaseSettings):
@@ -11,9 +14,9 @@ class Settings(BaseSettings):
     mongo_uri: str = "mongodb://127.0.0.1:27017"
     mongo_db: str = "originx"
     storage_dir: Path = BACKEND_DIR / "storage"
-    frontend_origin: str = "http://localhost:5173"
-    public_base_url: str = "http://localhost:5173"  # browser-facing origin; OAuth redirect URIs are built from it
-    cookie_secure: bool = False
+    frontend_origin: str = PUBLIC_URL
+    public_base_url: str = PUBLIC_URL  # browser-facing origin; OAuth redirect URIs are built from it
+    cookie_secure: bool = PUBLIC_URL.startswith("https://")
     session_hours: int = 12
     allow_registration: bool = True
     max_upload_mb: int = 10

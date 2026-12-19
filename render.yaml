@@ -1,0 +1,24 @@
+# Render Blueprint: New → Blueprint → pick this repo. Secrets marked sync:false are asked for once in the dashboard.
+services:
+  - type: web
+    name: originx
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGO_URI          # MongoDB Atlas connection string (database user with readWrite on "originx")
+        sync: false
+      - key: MONGO_DB
+        value: originx
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY   # encrypts Gmail tokens at rest
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false

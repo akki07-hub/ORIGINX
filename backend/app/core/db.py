@@ -68,6 +68,9 @@ INDEXES = {
                      ([("expires_at", ASCENDING)], {"expireAfterSeconds": 0})],
     "intel_cache": [([("key", ASCENDING)], {"unique": True}),
                     ([("looked_up_at", ASCENDING)], {"expireAfterSeconds": 86400})],
+    # GridFS evidence bucket (services/evidence.py); same indexes the driver would create itself
+    "evidence.files": [([("filename", ASCENDING), ("uploadDate", ASCENDING)], {})],
+    "evidence.chunks": [([("files_id", ASCENDING), ("n", ASCENDING)], {"unique": True})],
 }
 
 

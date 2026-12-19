@@ -1,8 +1,9 @@
-import os
-import stat
 from pathlib import Path
 
-from tests.conftest import make_user
+from bson import Binary
+from pymongo import MongoClient
+
+from tests.conftest import TEST_URI, make_user
 
 DEMO = Path(__file__).resolve().parents[1] / "demo_emails"
 
@@ -46,12 +47,15 @@ def test_full_flow_isolation_campaigns_report_and_evidence(client):
 
     ok = client.post(f"/api/investigations/{inv['id']}/verify-evidence").json()
     assert ok["status"] == "match"
-    path = Path(os.environ["STORAGE_DIR"]) / detail["evidence"]["path"]
-    os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
-    original = path.read_bytes()
-    path.write_bytes(original + b"tampered")
-    assert client.post(f"/api/investigations/{inv['id']}/verify-evidence").json()["status"] == "mismatch"
-    path.write_bytes(original)
+    db = MongoClient(TEST_URI)["originx_test"]
+    fid = db["evidence.files"].find_one({"filename": detail["evidence"]["path"]})["_id"]
+    chunk = db["evidence.chunks"].find_one({"files_id": fid, "n": 0})
+    original = bytes(chunk["data"])
+    for tampered in (b"X" + original[1:], original + b"x"):  # same-length edit, then a length change
+        db["evidence.chunks"].update_one({"_id": chunk["_id"]}, {"$set": {"data": Binary(tampered)}})
+        assert client.post(f"/api/investigations/{inv['id']}/verify-evidence").json()["status"] == "mismatch"
+    db["evidence.chunks"].update_one({"_id": chunk["_id"]}, {"$set": {"data": Binary(original)}})
+    assert client.post(f"/api/investigations/{inv['id']}/verify-evidence").json()["status"] == "match"
 
     audit = client.get("/api/audit").json()
     assert audit["chain"]["valid"] is True

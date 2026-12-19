@@ -3,10 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pymongo.errors import OperationFailure
 
-from app.core.config import settings
+from app.core.config import BACKEND_DIR, settings
 from app.core.db import ensure_schema, make_client
 from app.core.security import CSRF_HEADER, CSRF_VALUE
 from app.routers import auth, demo, insights, integrations, investigations, reports
@@ -62,3 +62,15 @@ async def health(request: Request):
 
 for r in (auth, investigations, insights, reports, demo, integrations):
     app.include_router(r.router)
+
+# In production the built frontend is served from this same origin, so the session cookie never crosses sites.
+DIST = BACKEND_DIR.parent / "frontend" / "dist"
+if DIST.is_dir():
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse({"detail": "Not found"}, status_code=404)
+        f = (DIST / path).resolve()
+        if path and f.is_file() and DIST.resolve() in f.parents:  # never serve files outside dist/
+            return FileResponse(f)
+        return FileResponse(DIST / "index.html")  # client-side routes like /investigations/<id>

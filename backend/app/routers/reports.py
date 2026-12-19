@@ -20,7 +20,7 @@ async def generate(inv_id: str, user: dict = Depends(current_user), db: AsyncDat
     campaign = await db.campaigns.find_one(owned(user, _id=inv["campaign_id"])) if inv.get("campaign_id") else None
     at = now()
     pdf = build_report(inv, campaign, user.get("email", ""), at)
-    meta = evidence.store_file(user["_id"], pdf, "reports", ".pdf")
+    meta = await evidence.store_file(db, user["_id"], pdf, "reports", ".pdf")
     rid = new_id("RPT")
     await db.reports.insert_one({"_id": rid, "owner_id": user["_id"], "investigation_id": inv_id, "created_at": at,
                                  "sha256": meta["sha256"], "path": meta["path"], "size": meta["size"],
@@ -41,5 +41,8 @@ async def download(rid: str, user: dict = Depends(current_user), db: AsyncDataba
     if not r:
         raise HTTPException(404, "Report not found")
     await audit.log(db, user["_id"], "report.downloaded", {"report_id": rid}, r["investigation_id"])
-    return Response(evidence.read_file(r), media_type="application/pdf",
+    pdf = await evidence.read_file(db, r)
+    if pdf is None:
+        raise HTTPException(410, "Report file is no longer stored; generate it again")
+    return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="ORIGINX-{rid}.pdf"'})

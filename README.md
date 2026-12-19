@@ -160,6 +160,27 @@ To undo: restore `mongod.cfg.bak-originx` next to `mongod.cfg` and restart the s
 
 ---
 
+## Deploy online (Render + MongoDB Atlas, free tiers)
+
+One Docker container serves both the API and the built frontend from the same address, so session cookies stay
+same-site. Evidence files are stored in MongoDB (GridFS), so nothing is lost when the host restarts.
+
+1. **MongoDB Atlas:** create a free M0 cluster. Under *Database Access*, add a user with **readWrite** on database
+   `originx`. Under *Network Access*, allow `0.0.0.0/0` (Render's free tier has no fixed IP; the password still protects
+   the database). Copy the connection string (`mongodb+srv://…`).
+2. **Render:** *New → Blueprint* → pick this GitHub repo. Render reads `render.yaml`, builds the `Dockerfile`, and asks
+   for the secrets: paste `MONGO_URI` (from step 1) and `ANTHROPIC_API_KEY`. Leave the others blank if you don't use them.
+3. **Gmail (optional):** in Google Cloud → your OAuth client, add the redirect URI
+   `https://<your-app>.onrender.com/api/integrations/gmail/callback`, then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+   in Render.
+
+The public URL, secure cookies and OAuth redirect are picked up automatically from Render's `RENDER_EXTERNAL_URL`.
+On the free plan the app sleeps after ~15 minutes idle, so the first visit takes about a minute to wake it.
+On Atlas the app user is plain `readWrite`, so the insert-only rule for `audit_logs` and evidence relies on the hash
+chain and evidence hashes rather than on database permissions. Add an Atlas custom role to enforce it at the database.
+
+---
+
 ## How scoring works
 
 Points from independent signals, capped at 100. Unknown or unverifiable results add nothing.

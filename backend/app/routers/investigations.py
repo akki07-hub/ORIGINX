@@ -93,10 +93,10 @@ async def get_investigation(inv_id: str, user: dict = Depends(current_user), db:
 @router.post("/{inv_id}/verify-evidence")
 async def verify_evidence(inv_id: str, user: dict = Depends(current_user), db: AsyncDatabase = Depends(get_db)):
     doc = await get_owned(db, user, inv_id, {"evidence": 1, "parsed.attachments": 1})
-    result = evidence.verify_file(doc["evidence"])
+    result = await evidence.verify_file(db, doc["evidence"])
     atts = []
     for a in doc.get("parsed", {}).get("attachments", []):
-        r = evidence.verify_file({"path": a["stored_path"], "sha256": a["sha256"]})
+        r = await evidence.verify_file(db, {"path": a["stored_path"], "sha256": a["sha256"]})
         atts.append({"filename": a["filename"], **r})
     await db.investigations.update_one({"_id": inv_id}, {"$push": {"evidence_checks": {**result, "attachments": atts}}})
     await audit.log(db, user["_id"], "evidence.verified", {"status": result["status"]}, inv_id)
