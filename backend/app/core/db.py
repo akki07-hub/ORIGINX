@@ -1,13 +1,16 @@
 """MongoDB access. Every collection that holds user data carries owner_id; callers filter with owned()."""
+import logging
 import secrets
 from datetime import UTC, datetime
 
 from fastapi import Request
 from pymongo import ASCENDING, DESCENDING, AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.errors import CollectionInvalid
+from pymongo.errors import CollectionInvalid, OperationFailure
 
 from app.core.config import settings
+
+log = logging.getLogger("originx")
 
 
 def make_client() -> AsyncMongoClient:
@@ -75,13 +78,20 @@ INDEXES = {
 
 
 async def ensure_schema(db: AsyncDatabase) -> None:
-    """Idempotent: create collections with validators, then indexes. Safe to run on every start."""
+    """Idempotent: create collections with validators, then indexes. Safe to run on every start.
+    A least-privilege app user (e.g. Atlas readWrite) may lack collMod/createIndex: log and carry on."""
     for name, schema in VALIDATORS.items():
         validator = {"$jsonSchema": {"bsonType": "object", **schema}}
         try:
-            await db.create_collection(name, validator=validator)
-        except CollectionInvalid:
-            await db.command("collMod", name, validator=validator)
+            try:
+                await db.create_collection(name, validator=validator)
+            except CollectionInvalid:
+                await db.command("collMod", name, validator=validator)
+        except OperationFailure as e:
+            log.warning("Could not apply schema validator to %s (error code %s); continuing", name, e.code)
     for name, specs in INDEXES.items():
         for keys, opts in specs:
-            await db[name].create_index(keys, **opts)
+            try:
+                await db[name].create_index(keys, **opts)
+            except OperationFailure as e:
+                log.warning("Could not create index on %s (error code %s); continuing", name, e.code)

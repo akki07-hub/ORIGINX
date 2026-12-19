@@ -72,6 +72,10 @@ async def run_investigation(db, user: dict, *, raw: bytes | None = None, text: s
         category = (ai["result"]["primary_category"] if ai["status"] == "ok"
                     else "Suspicious (rule-based)" if score["score"] >= 35 else "Unclassified (no AI analysis)")
         action = ai["result"]["recommended_action"] if ai["status"] == "ok" else ACTIONS[score["risk_level"]]
+        if score["risk_level"] in ("High", "Critical"):  # the AI must not downplay a strong technical verdict
+            action = ACTIONS[score["risk_level"]]
+            if category in ("Legitimate", "Spam"):
+                category = "Suspicious (technical signals outweigh AI)"
         indicators = extract_indicators(parsed, received, origin)
         mark("scored", f"{score['score']}/100 {score['risk_level']}")
         await db.investigations.update_one({"_id": inv_id}, {"$set": {

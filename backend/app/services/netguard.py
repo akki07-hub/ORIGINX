@@ -24,7 +24,7 @@ class BlockedRequest(Exception):
     pass
 
 
-async def request(method: str, url: str, **kwargs) -> httpx.Response:
+async def request(method: str, url: str, *, max_bytes: int = MAX_BYTES, **kwargs) -> httpx.Response:
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
         raise BlockedRequest(f"Outbound request to {parts.hostname!r} is not allowed")
@@ -33,7 +33,7 @@ async def request(method: str, url: str, **kwargs) -> httpx.Response:
             body = bytearray()
             async for chunk in resp.aiter_bytes():
                 body.extend(chunk)
-                if len(body) > MAX_BYTES:
+                if len(body) > max_bytes:
                     raise BlockedRequest("Response too large")
             # body is already decompressed, so only carry content-type over (not content-encoding)
             return httpx.Response(resp.status_code, content=bytes(body), request=resp.request,

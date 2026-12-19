@@ -5,7 +5,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from app.core import audit
 from app.core.config import BACKEND_DIR
 from app.core.db import get_db, owned
-from app.core.security import current_user
+from app.core.security import current_user, demo_limiter
 from app.services.correlation import rebuild_campaigns
 from app.services.pipeline import run_investigation
 
@@ -26,6 +26,7 @@ async def _clear(db, user) -> int:
 
 @router.post("/load")
 async def load(user: dict = Depends(current_user), db: AsyncDatabase = Depends(get_db)):
+    demo_limiter.check(user["_id"])  # each load makes several paid AI/intel calls
     removed = await _clear(db, user)
     created = []
     for path in sorted(DEMO_DIR.glob("*.eml")):

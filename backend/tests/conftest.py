@@ -41,3 +41,11 @@ def make_user(c: TestClient, email: str, password: str = "correct horse battery"
     r = c.post("/api/auth/register", json={"email": email, "password": password, "name": "Analyst"})
     assert r.status_code == 201, r.text
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    from app.core import security
+    for lim in (security.login_limiter, security.login_email_limiter, security.register_limiter,
+                security.demo_limiter, security.investigation_limiter):
+        lim.hits.clear()

@@ -23,6 +23,9 @@ from app.routers.investigations import SUMMARY, get_owned, summary
 from app.services import netguard
 from app.services.pipeline import run_investigation
 
+# base64 of the upload limit (4/3) plus JSON overhead; the default 5 MB cap would reject messages over ~3.7 MB
+RAW_MAX_BYTES = (settings.max_upload_mb * 4 // 3 + 1) * 1024 * 1024
+
 router = APIRouter(prefix="/api/integrations", tags=["integrations"])
 log = logging.getLogger("originx.integrations")
 MSG_ID = re.compile(r"^[A-Za-z0-9_\-=]{1,512}$")
@@ -160,7 +163,13 @@ async def _token(db, user: dict, provider: str) -> str:
 
 
 async def _get(url: str, token: str, **kw):
-    r = await netguard.request("GET", url, headers={"Authorization": f"Bearer {token}", **kw.pop("headers", {})}, **kw)
+    try:
+        r = await netguard.request("GET", url, headers={"Authorization": f"Bearer {token}", **kw.pop("headers", {})},
+                                   **kw)
+    except netguard.BlockedRequest as e:
+        if "too large" in str(e):
+            raise HTTPException(413, f"Message larger than {settings.max_upload_mb} MB; download it as .eml instead")
+        raise HTTPException(502, "Mailbox request was blocked")
     if r.status_code == 401:
         raise HTTPException(401, "Mailbox rejected the token; reconnect")
     if r.status_code != 200:
@@ -192,7 +201,8 @@ async def analyze(provider: str, message_id: str, user: dict = Depends(current_u
         raise HTTPException(400, "Invalid message id")
     investigation_limiter.check(user["_id"])
     token = await _token(db, user, provider)
-    raw_b64 = (await _get(f"{GMAIL}/messages/{quote(message_id)}", token, params={"format": "raw"})).json()["raw"]
+    raw_b64 = (await _get(f"{GMAIL}/messages/{quote(message_id)}", token, params={"format": "raw"},
+                          max_bytes=RAW_MAX_BYTES)).json()["raw"]
     raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
     if len(raw) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(413, f"Message larger than {settings.max_upload_mb} MB")

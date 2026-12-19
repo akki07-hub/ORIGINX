@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -9,7 +10,8 @@ from app.core import audit
 from app.core.config import settings
 from app.core.db import get_db, now
 from app.core.security import (SESSION_COOKIE, create_session, current_user, delete_session, hash_password,
-                               login_limiter, token_hash, verify_password)
+                               client_ip, login_email_limiter, login_limiter, register_limiter,
+                               token_hash, verify_password)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -35,11 +37,12 @@ def _set_cookie(response: Response, token: str) -> None:
 
 
 @router.post("/register", status_code=201)
-async def register(body: RegisterIn, response: Response, db: AsyncDatabase = Depends(get_db)):
+async def register(body: RegisterIn, request: Request, response: Response, db: AsyncDatabase = Depends(get_db)):
     if not settings.allow_registration:
         raise HTTPException(403, "Registration is disabled")
+    register_limiter.check(client_ip(request))
     user = {"_id": secrets.token_hex(12), "email": body.email.lower(), "name": body.name.strip(),
-            "password_hash": hash_password(body.password), "created_at": now()}
+            "password_hash": await asyncio.to_thread(hash_password, body.password), "created_at": now()}
     try:
         await db.users.insert_one(user)
     except DuplicateKeyError:
@@ -51,9 +54,11 @@ async def register(body: RegisterIn, response: Response, db: AsyncDatabase = Dep
 
 @router.post("/login")
 async def login(body: LoginIn, request: Request, response: Response, db: AsyncDatabase = Depends(get_db)):
-    login_limiter.check(f"{request.client.host if request.client else '?'}:{body.email.lower()}")
-    user = await db.users.find_one({"email": body.email.lower()})
-    if not user or not verify_password(body.password, user["password_hash"]):
+    email = body.email.lower()
+    login_limiter.check(f"{client_ip(request)}:{email}")
+    login_email_limiter.check(email)  # spoofing the IP cannot get around this one
+    user = await db.users.find_one({"email": email})
+    if not user or not await asyncio.to_thread(verify_password, body.password, user["password_hash"]):
         raise HTTPException(401, "Invalid email or password")
     await audit.log(db, user["_id"], "user.login")
     _set_cookie(response, await create_session(db, user["_id"]))
@@ -93,9 +98,9 @@ async def change_password(body: PasswordIn, request: Request, user: dict = Depen
                           db: AsyncDatabase = Depends(get_db)):
     login_limiter.check(f"pw:{user['_id']}")  # same brute-force limit as sign-in
     stored = await db.users.find_one({"_id": user["_id"]}, {"password_hash": 1})
-    if not verify_password(body.current_password, stored["password_hash"]):
+    if not await asyncio.to_thread(verify_password, body.current_password, stored["password_hash"]):
         raise HTTPException(400, "Current password is incorrect")
-    await db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": hash_password(body.new_password)}})
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": await asyncio.to_thread(hash_password, body.new_password)}})
     # sign out every other device; this one stays signed in
     current = token_hash(request.cookies.get(SESSION_COOKIE, ""))
     signed_out = (await db.sessions.delete_many({"user_id": user["_id"], "token_hash": {"$ne": current}})).deleted_count

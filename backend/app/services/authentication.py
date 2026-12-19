@@ -52,32 +52,27 @@ def verify_dkim(raw: bytes | None, headers: list[dict], pasted: bool) -> dict:
         t = _tags(sig)
         domain, selector = t.get("d", "").lower(), t.get("s", "")
         entry = {"domain": domain, "selector": selector, "algorithm": t.get("a", "")}
-        dns_err: list[str] = []
-
-        def dnsfunc(name, timeout=5):
-            name = name.decode() if isinstance(name, bytes) else name
-            recs, err = txt_records(name.rstrip("."))
-            if err:
-                dns_err.append(err)
-            return recs[0].encode() if recs else None
-
-        try:
-            ok = d.verify(idx=idx, dnsfunc=dnsfunc)
-            entry.update(result="pass" if ok else "fail",
-                         reason="Signature valid against key published in DNS" if ok
-                         else "Signature does not match message content (altered in transit or forged)")
-        except dkim.KeyFormatError as e:
-            if dns_err:
-                entry.update(result="unknown", reason=f"DNS lookup failed ({dns_err[0]})")
-            elif "missing public key" in str(e):
-                entry.update(result="unverifiable", reason=f"No public key at {selector}._domainkey.{domain} "
-                                                           "(key may have been rotated since sending)")
-            else:
+        # dkimpy swallows a missing key and returns False, so look the key up ourselves first
+        name = f"{selector}._domainkey.{domain}"
+        recs, err = txt_records(name)
+        key = next((r for r in recs or [] if _tags(r).get("p")), None)
+        if err:
+            entry.update(result="unknown", reason=f"DNS lookup failed ({err})")
+        elif key is None:
+            entry.update(result="unverifiable", reason=f"No public key at {name} (key not published or revoked; "
+                                                       "it may have been rotated since sending)")
+        else:
+            try:
+                ok = d.verify(idx=idx, dnsfunc=lambda n, timeout=5: key.encode())
+                entry.update(result="pass" if ok else "fail",
+                             reason="Signature valid against key published in DNS" if ok
+                             else "Signature does not match message content (altered in transit or forged)")
+            except dkim.KeyFormatError as e:
                 entry.update(result="fail", reason=f"Invalid key record: {e}")
-        except dkim.DKIMException as e:
-            entry.update(result="fail", reason=str(e)[:200])
-        except Exception as e:  # malformed signatures from untrusted mail
-            entry.update(result="error", reason=f"Could not evaluate signature: {type(e).__name__}")
+            except dkim.DKIMException as e:
+                entry.update(result="fail", reason=str(e)[:200])
+            except Exception as e:  # malformed signatures from untrusted mail
+                entry.update(result="error", reason=f"Could not evaluate signature: {type(e).__name__}")
         if pasted and entry["result"] == "fail":
             entry.update(result="unverifiable",
                          reason="Pasted text changes whitespace/line endings, so a signature mismatch is expected; "
@@ -145,8 +140,10 @@ def evaluate_dmarc(from_domain: str | None, spf_res: dict, dkim_res: dict) -> di
     if spf_ok or dkim_ok:
         return {"result": "pass", "reason": "Authenticated domain aligns with the From address", **detail}
     undecided = {"unknown", "unverifiable", "skipped", "error"}
-    if spf_res.get("result") in undecided and dkim_res.get("result") in undecided | {"none"}:
-        return {"result": "unknown", "reason": "Neither SPF nor DKIM could be evaluated", **detail}
+    # a mechanism we could not decide might have passed; only call fail when every one was decided
+    if spf_res.get("result") in undecided or any(s["result"] in undecided for s in dkim_res.get("signatures", [])):
+        return {"result": "unknown", "reason": "SPF or DKIM could not be evaluated, so alignment is undecided",
+                **detail}
     return {"result": "fail", "reason": "No aligned SPF or DKIM pass for the From domain", **detail}
 
 

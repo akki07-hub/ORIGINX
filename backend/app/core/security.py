@@ -76,5 +76,17 @@ class RateLimiter:
         q.append(t)
 
 
+def client_ip(request: Request) -> str:
+    """Rightmost X-Forwarded-For entry: the one appended by our own proxy (Render). Entries to its left are
+    supplied by the client and can be spoofed, so they must never key a rate limit."""
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        return xff.rsplit(",", 1)[-1].strip()
+    return request.client.host if request.client else "?"
+
+
 login_limiter = RateLimiter(10, 60)
+login_email_limiter = RateLimiter(20, 600)
+register_limiter = RateLimiter(5, 3600)
+demo_limiter = RateLimiter(3, 600)
 investigation_limiter = RateLimiter(30, 60)

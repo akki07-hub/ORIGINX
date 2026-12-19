@@ -25,17 +25,24 @@ SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff
               "shorturl.at", "rb.gy", "tiny.cc", "t.ly", "s.id", "lnkd.in"}
 
 # brand keyword -> legitimate registered domains
+# Aliases of one company share a single legit set (Outlook/Office 365 mail comes from microsoft.com, etc.).
+_MICROSOFT = {"microsoft.com", "microsoftonline.com", "office.com", "live.com", "outlook.com", "office365.com",
+              "sharepoint.com"}
+_GOOGLE = {"google.com", "gmail.com", "youtube.com"}
 BRANDS = {
-    "paypal": {"paypal.com"}, "microsoft": {"microsoft.com", "microsoftonline.com", "office.com", "live.com",
-                                            "outlook.com", "office365.com", "sharepoint.com"},
-    "office365": {"office365.com", "office.com"}, "outlook": {"outlook.com", "live.com"},
-    "apple": {"apple.com", "icloud.com"}, "amazon": {"amazon.com", "amazon.in", "amazon.co.uk", "amazonses.com"},
-    "google": {"google.com", "gmail.com"}, "netflix": {"netflix.com"}, "docusign": {"docusign.com", "docusign.net"},
+    "paypal": {"paypal.com", "paypal.co.uk", "paypal.de", "paypal.fr", "paypal.it", "paypal.es", "paypal.com.au",
+               "paypal-communication.com"},
+    "microsoft": _MICROSOFT, "office365": _MICROSOFT, "outlook": _MICROSOFT,
+    "apple": {"apple.com", "icloud.com"},
+    "amazon": {"amazon.com", "amazon.in", "amazon.co.uk", "amazonses.com", "amazon.de", "amazon.fr", "amazon.it",
+               "amazon.es", "amazon.ca", "amazon.com.au", "amazon.co.jp", "amazon.com.br"},
+    "google": _GOOGLE, "gmail": _GOOGLE, "youtube": _GOOGLE, "netflix": {"netflix.com"}, "docusign": {"docusign.com", "docusign.net"},
     "dropbox": {"dropbox.com"}, "linkedin": {"linkedin.com"}, "facebook": {"facebook.com", "facebookmail.com"},
     "instagram": {"instagram.com"}, "dhl": {"dhl.com"}, "fedex": {"fedex.com"}, "chase": {"chase.com"},
     "wellsfargo": {"wellsfargo.com"}, "bankofamerica": {"bankofamerica.com"}, "hsbc": {"hsbc.com", "hsbc.co.uk"},
     "adobe": {"adobe.com"}, "coinbase": {"coinbase.com"}, "binance": {"binance.com"},
-    "hdfcbank": {"hdfcbank.com"}, "icicibank": {"icicibank.com"}, "sbi": {"sbi.co.in", "onlinesbi.sbi"},
+    "hdfcbank": {"hdfcbank.com", "hdfcbank.net"}, "icicibank": {"icicibank.com", "icicibank.co.in"},
+    "sbi": {"sbi.co.in", "onlinesbi.sbi"},
 }
 BRAND_DOMAINS = set().union(*BRANDS.values())
 
