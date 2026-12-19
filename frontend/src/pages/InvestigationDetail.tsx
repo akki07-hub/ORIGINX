@@ -485,12 +485,63 @@ function ContentTab({ inv }: { inv: Investigation }) {
           {view === 'html' ? <iframe title="Sanitised email body" sandbox="" srcDoc={doc} className="h-[420px] w-full rounded-lg border" />
             : <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-lg border bg-muted/30 p-3 text-xs">{p.body_text || '(empty)'}</pre>}
         </CardContent></Card>
-      <Card size="sm"><CardHeader><CardTitle>Links found ({p.urls.length})</CardTitle><CardDescription>ORIGINX never opens these links.</CardDescription></CardHeader>
-        <CardContent>{p.urls.length ? <div className="space-y-1.5">{p.urls.map((u) => (
-          <div key={u.url} className="text-xs"><div className="break-all font-mono">{u.url}</div>
-            {u.link_texts.length > 0 && <div className="text-muted-foreground">shown as: “{u.link_texts.join('”, “')}”</div>}</div>))}</div>
-          : <p className="text-sm text-muted-foreground">No links.</p>}</CardContent></Card>
+      <LinksCard inv={inv} />
     </div>
+  )
+}
+
+const FILE_EXT = /\.(png|jpe?g|gif|webp|svg|ico|bmp|otf|ttf|woff2?|css)(\?|$)/i
+
+// Where the links go, one row per website, instead of a wall of tracking URLs.
+function LinksCard({ inv }: { inv: Investigation }) {
+  const urls = inv.parsed!.urls
+  const linkFindings = (inv.header_findings ?? []).filter((f) =>
+    ['link_text_mismatch', 'ip_literal_url', 'url_shortener', 'punycode_url', 'userinfo_url', 'lookalike_url'].includes(f.id))
+  const sites = new Map<string, { clicks: number; files: number; shownAs: Set<string>; warnings: string[]; decoy: boolean }>()
+  const allShownText = urls.flatMap((u) => u.link_texts).join(' ').toLowerCase()
+  for (const u of urls) {
+    const host = u.domain || '(no host)'
+    const s = sites.get(host) ?? { clicks: 0, files: 0, shownAs: new Set<string>(), warnings: [], decoy: true }
+    if (FILE_EXT.test(u.url.split('#')[0])) s.files++
+    else s.clicks++
+    u.link_texts.forEach((t) => t && s.shownAs.add(t))
+    // an address that only appears as the visible text of another link is a disguise, not a destination
+    s.decoy &&= !u.sources.includes('html_link') && allShownText.includes(host)
+    sites.set(host, s)
+  }
+  for (const f of linkFindings) for (const [host, s] of sites) {
+    // "Text says X but the link goes to Y": only Y is the dangerous destination
+    const hit = f.id === 'link_text_mismatch' ? f.detail.includes(`goes to ${host}`) : f.detail.includes(host)
+    if (hit && !s.warnings.includes(f.title)) s.warnings.push(f.title)
+  }
+  const rows = [...sites].sort(([, a], [, b]) => b.warnings.length - a.warnings.length || b.clicks - a.clicks)
+  return (
+    <Card size="sm"><CardHeader><CardTitle>Where the links go</CardTitle>
+      <CardDescription>{urls.length ? `${urls.length} links and embedded files point to ${sites.size} website${sites.size === 1 ? '' : 's'}. ORIGINX never opens them.` : 'This email contains no links.'}</CardDescription></CardHeader>
+      {urls.length > 0 && (
+        <CardContent className="space-y-3">
+          <div className="divide-y rounded-lg border">{rows.map(([host, s]) => (
+            <div key={host} className="space-y-0.5 px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <span className={cn('break-all font-mono text-xs', s.warnings.length && 'text-risk-critical')}>{host}</span>
+                <span className="text-xs text-muted-foreground">
+                  {s.decoy ? 'only shown as text, not where any link goes'
+                    : [s.clicks && `${s.clicks} clickable link${s.clicks > 1 ? 's' : ''}`, s.files && `${s.files} image${s.files > 1 ? 's' : ''}/file${s.files > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+              {s.warnings.map((w) => <div key={w} className="flex items-center gap-1 text-xs text-risk-critical"><AlertTriangle className="size-3" />{w}</div>)}
+              {s.shownAs.size > 0 && <div className="truncate text-xs text-muted-foreground">Shown in the email as: “{[...s.shownAs].slice(0, 3).join('”, “')}”</div>}
+            </div>))}
+          </div>
+          {linkFindings.length === 0 && <p className="text-xs text-muted-foreground">No link warning signs: no disguised links, raw IP addresses, shorteners or lookalike websites.</p>}
+          <Details label={`Show all ${urls.length} full addresses`}>
+            <div className="space-y-1.5">{urls.map((u) => (
+              <div key={u.url} className="text-xs"><div className="break-all font-mono text-muted-foreground">{u.url}</div>
+                {u.link_texts.length > 0 && <div className="text-muted-foreground/70">shown as: “{u.link_texts.join('”, “')}”</div>}</div>))}</div>
+          </Details>
+        </CardContent>
+      )}
+    </Card>
   )
 }
 
