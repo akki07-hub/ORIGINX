@@ -7,11 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AuthResult, DemoBadge, Empty, ErrorBox, KV, Loading, RiskBadge, StatusTag } from '@/components/common'
-import GraphView from '@/components/GraphView'
 import OriginMap from '@/components/OriginMap'
 import { api, downloadReport, useApi } from '@/lib/api'
 import { AUTH_TEXT, RISK_CLASS, SOURCE_TEXT, TONE_CLASS, fmtBytes, fmtDate } from '@/lib/format'
-import type { AuthCheck, Campaign, Evidence, GraphEl, Investigation, Lookup } from '@/lib/types'
+import type { AuthCheck, Campaign, Evidence, Investigation, Lookup } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const SEV = { high: 'text-risk-critical', medium: 'text-risk-medium', low: 'text-risk-low', info: 'text-muted-foreground' }
@@ -411,21 +410,7 @@ function WhyLinked({ inv }: { inv: Investigation }) {
 }
 
 function CampaignTab({ inv }: { inv: Investigation }) {
-  const g = useApi<{ nodes: GraphEl[]; edges: GraphEl[] }>(`/api/graph?investigation_id=${inv.id}`)
-  return (
-    <div className="space-y-4">
-      <WhyLinked inv={inv} />
-      {g.error && <ErrorBox message={g.error} />}
-      {g.data && g.data.nodes.length > 1 && (
-        <div className="space-y-2">
-          <div className="text-sm font-medium">Evidence map</div>
-          <p className="text-xs text-muted-foreground">Each email is a rounded square. A shape joined to two emails is something they both contain.
-            The dashed lines go to the campaign they belong to. Click anything for details.</p>
-          <GraphView nodes={g.data.nodes} edges={g.data.edges} height={420} />
-        </div>
-      )}
-    </div>
-  )
+  return <WhyLinked inv={inv} />
 }
 
 function EvidenceTab({ inv, reload }: { inv: Investigation; reload: () => void }) {

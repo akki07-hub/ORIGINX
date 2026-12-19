@@ -24,7 +24,7 @@ Nothing is simulated. A provider without credentials says *not configured*; an u
 ## Architecture
 
 ```
-frontend/   React 19 + TypeScript + Vite + Tailwind v4 + shadcn/ui, Recharts, Cytoscape.js, Leaflet/OpenStreetMap
+frontend/   React 19 + TypeScript + Vite + Tailwind v4 + shadcn/ui, Recharts, Leaflet/OpenStreetMap
 backend/    FastAPI + Pydantic + async PyMongo
   app/core       config, MongoDB access (owner-scoped), sessions/CSRF/rate limits, hash-chained audit log
   app/services   parser · evidence · header_forensics · authentication (SPF/DKIM/DMARC) · origin (GeoLite2,

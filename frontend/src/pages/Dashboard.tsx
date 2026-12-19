@@ -50,7 +50,7 @@ function Hero({ analysed, highRisk, campaigns }: { analysed: number; highRisk: n
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <LinkButton to="/scanner" size="lg" className="shadow-[0_0_24px_-6px_var(--ion)]"><ScanLine />Investigate an email</LinkButton>
-            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'Open campaign graph' : 'Try sample emails'}</LinkButton>
+            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'View campaigns' : 'Try sample emails'}</LinkButton>
           </div>
         </div>
         <TraceScene className="max-h-72" />

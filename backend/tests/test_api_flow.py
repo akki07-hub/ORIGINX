@@ -33,10 +33,6 @@ def test_full_flow_isolation_campaigns_report_and_evidence(client):
     camps = client.get("/api/campaigns").json()
     assert len(camps) == 1 and set(camps[0]["members"]) == {inv["id"], second["id"]}
 
-    graph = client.get("/api/graph").json()
-    types = {n["data"]["type"] for n in graph["nodes"]}
-    assert {"email", "campaign", "ip", "domain"} <= types
-    assert all(e["data"]["evidence"] for e in graph["edges"])
 
     dash = client.get("/api/dashboard").json()
     assert dash["totals"]["analysed"] == 2 and dash["totals"]["campaigns"] == 1

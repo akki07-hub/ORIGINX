@@ -12,7 +12,7 @@ const NAV = [
   { to: '/threats', label: 'Threat Analysis', icon: ShieldAlert },
   { to: '/headers', label: 'Header Forensics', icon: FileSearch },
   { to: '/origin', label: 'Origin Intelligence', icon: Globe2 },
-  { to: '/campaigns', label: 'Campaign Graph', icon: Network },
+  { to: '/campaigns', label: 'Campaigns', icon: Network },
   { to: '/evidence', label: 'Digital Evidence', icon: Fingerprint },
   { to: '/reports', label: 'Forensic Reports', icon: FileText },
   { to: '/settings', label: 'Settings', icon: Settings },

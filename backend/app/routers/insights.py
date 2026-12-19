@@ -67,57 +67,6 @@ async def campaign(cid: str, user: dict = Depends(current_user), db: AsyncDataba
     return {**c, "member_details": members}
 
 
-@router.get("/graph")
-async def graph(investigation_id: str | None = None, user: dict = Depends(current_user),
-                db: AsyncDatabase = Depends(get_db)):
-    """Nodes: emails, campaigns, and non-generic indicators shared by 2+ emails (or all of a focused email's)."""
-    inv_filter = owned(user, status="completed")
-    focus_ids: set[str] | None = None
-    if investigation_id:
-        if not await db.investigations.find_one(owned(user, _id=investigation_id), {"_id": 1}):
-            raise HTTPException(404, "Investigation not found")
-        focus_ids = {investigation_id}
-        async for l in db.investigation_links.find({"owner_id": user["_id"],
-                                                    "$or": [{"a": investigation_id}, {"b": investigation_id}]}):
-            focus_ids |= {l["a"], l["b"]}
-        inv_filter["_id"] = {"$in": list(focus_ids)}
-    invs = {d["_id"]: d async for d in db.investigations.find(inv_filter, SUMMARY).sort("created_at", -1).limit(300)}
-    inds: dict[tuple, set] = {}
-    async for i in db.indicators.find({"owner_id": user["_id"], "generic": False,
-                                       "investigation_id": {"$in": list(invs)},
-                                       "type": {"$in": ["ip", "domain", "url", "sha256"]}}):
-        inds.setdefault((i["type"], i["value"]), set()).add(i["investigation_id"])
-    nodes, edges = [], []
-    for iid, d in invs.items():
-        s = summary(d)
-        nodes.append({"data": {"id": iid, "type": "email", "label": (s["subject"] or iid)[:40], "risk_level":
-                               s["risk_level"], "risk_score": s["risk_score"], "is_demo": s["is_demo"]}})
-    for (t, v), members in inds.items():
-        if len(members) < 2:  # only indicators that two emails share are evidence of a link
-            continue
-        nid = f"{t}:{v}"
-        nodes.append({"data": {"id": nid, "type": t, "label": v if len(v) < 40 else v[:37] + "…", "value": v,
-                               "shared_by": len(members)}})
-        for m in members:
-            edges.append({"data": {"id": f"{m}->{nid}", "source": m, "target": nid, "kind": "has_indicator",
-                                   "evidence": f"{t} {v} appears in this email"}})
-    async for c in db.campaigns.find(owned(user)):
-        members = [m for m in c["members"] if m in invs]
-        if not members:
-            continue
-        nodes.append({"data": {"id": c["_id"], "type": "campaign", "label": c["name"][:40],
-                               "confidence": c["confidence"], "is_demo": c.get("is_demo", False)}})
-        for m in members:
-            edges.append({"data": {"id": f"{c['_id']}->{m}", "source": c["_id"], "target": m, "kind": "member",
-                                   "evidence": f"Member of {c['_id']} ({c['confidence']} confidence)"}})
-    async for l in db.investigation_links.find({"owner_id": user["_id"], "a": {"$in": list(invs)},
-                                                "b": {"$in": list(invs)}}):
-        content = [e for e in l["evidence"] if e["type"] == "content"]
-        if content:
-            edges.append({"data": {"id": f"sim:{l['a']}:{l['b']}", "source": l["a"], "target": l["b"],
-                                   "kind": "similar_content", "strength": content[0]["strength"],
-                                   "evidence": content[0]["detail"]}})
-    return {"nodes": nodes, "edges": edges}
 
 
 @router.get("/origin-map")

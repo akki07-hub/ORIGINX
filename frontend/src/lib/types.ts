@@ -51,6 +51,5 @@ export type Investigation = {
 export type MapPoint = { ip: string; role: string; lat: number; lon: number; city?: string; country?: string; accuracy_radius_km?: number; investigation_id?: string; risk_level?: RiskLevel; subject?: string }
 export type Evidence = { type: string; value: string; strength: 'strong' | 'moderate' | 'weak'; detail: string }
 export type Campaign = { id: string; name: string; members: string[]; confidence: string; shared_indicators: (Evidence & { seen_in_links: number })[]; first_seen: string; last_seen: string; max_risk_score: number; is_demo: boolean; member_details?: Summary[]; links?: { a: string; b: string; strength: string; evidence: Evidence[] }[] }
-export type GraphEl = { data: Record<string, unknown> & { id: string } }
 export type Report = { id: string; investigation_id: string; created_at: string; sha256: string; size: number; risk_level?: RiskLevel; subject?: string }
 export type Status = Record<string, { configured: boolean; detail: string }>
