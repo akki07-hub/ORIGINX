@@ -60,12 +60,12 @@ function Hero({ analysed, highRisk, campaigns }: { analysed: number; highRisk: n
             the campaigns it belongs to.
           </p>
           <p className="mt-4 text-sm text-foreground/90">
-            {analysed === 0 ? 'Nothing investigated yet. Start with one email, or load the demo dataset.'
+            {analysed === 0 ? 'Nothing investigated yet. Start with one email, or try the sample emails.'
               : `You've investigated ${analysed} email${analysed === 1 ? '' : 's'}: ${highRisk} high-risk, across ${campaigns} campaign${campaigns === 1 ? '' : 's'}.`}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <LinkButton to="/scanner" size="lg" className="shadow-[0_0_24px_-6px_var(--ion)]"><ScanLine />Investigate an email</LinkButton>
-            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'Open campaign graph' : 'Load demo data'}</LinkButton>
+            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'Open campaign graph' : 'Try sample emails'}</LinkButton>
           </div>
         </div>
         <TraceScene className="max-h-72" />
@@ -86,11 +86,11 @@ export default function Dashboard() {
       <Hero analysed={t.analysed} highRisk={t.high_risk} campaigns={t.campaigns} />
       {t.analysed === 0 ? (
         <Empty title="No investigations yet" icon={<ShieldAlert className="size-8" />}>
-          Upload an original <code>.eml</code> file in the Email Scanner, or load the labelled demo dataset from Settings
+          Upload an original <code>.eml</code> file in the Email Scanner, or add the sample emails from Settings
           to see campaign correlation in action.
           <div className="mt-4 flex justify-center gap-2">
             <LinkButton to="/scanner">Open scanner</LinkButton>
-            <LinkButton variant="outline" to="/settings">Load demo data</LinkButton>
+            <LinkButton variant="outline" to="/settings">Try sample emails</LinkButton>
           </div>
         </Empty>
       ) : (

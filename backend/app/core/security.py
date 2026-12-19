@@ -31,27 +31,27 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest.hex(), digest_hex)
 
 
-def _token_hash(token: str) -> str:
+def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 async def create_session(db: AsyncDatabase, user_id: str) -> str:
     token = secrets.token_urlsafe(32)
-    await db.sessions.insert_one({"token_hash": _token_hash(token), "user_id": user_id,
+    await db.sessions.insert_one({"token_hash": token_hash(token), "user_id": user_id,
                                   "created_at": now(),
                                   "expires_at": now() + timedelta(hours=settings.session_hours)})
     return token
 
 
 async def delete_session(db: AsyncDatabase, token: str) -> None:
-    await db.sessions.delete_one({"token_hash": _token_hash(token)})
+    await db.sessions.delete_one({"token_hash": token_hash(token)})
 
 
 async def current_user(request: Request, db: AsyncDatabase = Depends(get_db)) -> dict:
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         raise HTTPException(401, "Not signed in")
-    session = await db.sessions.find_one({"token_hash": _token_hash(token)})
+    session = await db.sessions.find_one({"token_hash": token_hash(token)})
     if not session or session["expires_at"] < now():
         raise HTTPException(401, "Session expired")
     user = await db.users.find_one({"_id": session["user_id"]}, {"password_hash": 0})

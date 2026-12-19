@@ -9,7 +9,7 @@ from app.core import audit
 from app.core.config import settings
 from app.core.db import get_db, now
 from app.core.security import (SESSION_COOKIE, create_session, current_user, delete_session, hash_password,
-                               login_limiter, verify_password)
+                               login_limiter, token_hash, verify_password)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -71,3 +71,33 @@ async def logout(request: Request, response: Response, db: AsyncDatabase = Depen
 @router.get("/me")
 async def me(user: dict = Depends(current_user)):
     return _public(user)
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+@router.patch("/me")
+async def update_profile(body: ProfileIn, user: dict = Depends(current_user), db: AsyncDatabase = Depends(get_db)):
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"name": body.name.strip()}})
+    return _public({**user, "name": body.name.strip()})
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+@router.post("/password")
+async def change_password(body: PasswordIn, request: Request, user: dict = Depends(current_user),
+                          db: AsyncDatabase = Depends(get_db)):
+    login_limiter.check(f"pw:{user['_id']}")  # same brute-force limit as sign-in
+    stored = await db.users.find_one({"_id": user["_id"]}, {"password_hash": 1})
+    if not verify_password(body.current_password, stored["password_hash"]):
+        raise HTTPException(400, "Current password is incorrect")
+    await db.users.update_one({"_id": user["_id"]}, {"$set": {"password_hash": hash_password(body.new_password)}})
+    # sign out every other device; this one stays signed in
+    current = token_hash(request.cookies.get(SESSION_COOKIE, ""))
+    signed_out = (await db.sessions.delete_many({"user_id": user["_id"], "token_hash": {"$ne": current}})).deleted_count
+    await audit.log(db, user["_id"], "user.password_changed", {"other_sessions_ended": signed_out})
+    return {"ok": True, "other_sessions_ended": signed_out}

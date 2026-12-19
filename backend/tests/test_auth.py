@@ -22,6 +22,26 @@ def test_wrong_password_and_duplicate(client):
     assert r.status_code == 409
 
 
+def test_profile_and_password_change_signs_out_other_devices(client):
+    make_user(client, "pw@example.com")
+    assert client.patch("/api/auth/me", json={"name": "  Priya  "}).json()["name"] == "Priya"
+    this_device = client.cookies.get("originx_session")
+    client.cookies.clear()  # sign in again as a second device, with its own session
+    assert client.post("/api/auth/login", json={"email": "pw@example.com", "password": "correct horse battery"}).status_code == 200
+    other_device = client.cookies.get("originx_session")
+    client.cookies.clear(); client.cookies.set("originx_session", this_device)
+    bad = client.post("/api/auth/password", json={"current_password": "wrong", "new_password": "x" * 12})
+    assert bad.status_code == 400
+    ok = client.post("/api/auth/password", json={"current_password": "correct horse battery", "new_password": "brand new secret"})
+    assert ok.status_code == 200 and ok.json()["other_sessions_ended"] == 1
+    assert client.get("/api/auth/me").status_code == 200          # this device stays signed in
+    client.cookies.clear(); client.cookies.set("originx_session", other_device)
+    assert client.get("/api/auth/me").status_code == 401          # the other one is signed out
+    client.cookies.clear(); client.cookies.set("originx_session", this_device)
+    assert client.post("/api/auth/login", json={"email": "pw@example.com", "password": "brand new secret"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "pw@example.com", "password": "correct horse battery"}).status_code == 401
+
+
 def test_csrf_header_required():
     with TestClient(app) as c:
         r = c.post("/api/auth/login", json={"email": "x@example.com", "password": "whatever"})
