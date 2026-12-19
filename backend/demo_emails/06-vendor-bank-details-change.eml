@@ -1,0 +1,30 @@
+Received: from mail.globex-logistics.example (mail.globex-logistics.example
+ [198.51.100.140]) by mx1.northwind-traders.example with ESMTPS id 06-ven;
+ Tue, 15 Dec 2026 14:00:04 +0000
+Return-Path: <elena.kovacs@globex-logistics.example>
+From: Elena Kovacs <elena.kovacs@globex-logistics.example>
+To: priya.nair@northwind-traders.example
+Reply-To: Elena Kovacs <elena.kovacs@globex-logistlcs.example>
+Subject: Updated remittance details for January payments
+Date: Tue, 15 Dec 2026 14:00:00 +0000
+Message-ID: <06-vendor-bank-details-change.300@mail.globex-logistics.example>
+X-ORIGINX-Demo: synthetic demonstration message - not real
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hello Priya,
+
+Please note our bank has changed following an internal audit. From today, all=
+ payments for open invoices should be sent to our new account:
+
+Bank: First Coastal Bank
+Account name: Globex Logistics Ltd
+IBAN: XX00 DEMO 0000 0000 0000
+
+Please update your records before this week's payment run and confirm by repl=
+y. Our previous account will be closed on Friday.
+
+Kind regards,
+Elena Kovacs
+Finance, Globex Logistics

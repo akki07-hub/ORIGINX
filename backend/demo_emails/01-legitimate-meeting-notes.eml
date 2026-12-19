@@ -1,0 +1,26 @@
+Received: from smtp.northwind-traders.example (smtp.northwind-traders.example
+ [198.51.100.10]) by mx1.northwind-traders.example with ESMTPS id 01-leg; Tue,
+ 15 Dec 2026 09:00:04 +0000
+Return-Path: <marcus.chen@northwind-traders.example>
+From: Marcus Chen <marcus.chen@northwind-traders.example>
+To: priya.nair@northwind-traders.example
+Subject: Notes from Thursday's logistics sync
+Date: Tue, 15 Dec 2026 09:00:00 +0000
+Message-ID: <01-legitimate-meeting-notes.0@smtp.northwind-traders.example>
+X-ORIGINX-Demo: synthetic demonstration message - not real
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hi Priya,
+
+Thanks for joining Thursday's sync. Summary:
+- Q1 freight contract renewal is on track; legal review due 9 January.
+- Warehouse B inventory audit moves to the week of 12 January.
+- Please share the updated carrier scorecard before our next call.
+
+The shared folder is on the intranet as usual.
+
+Best,
+Marcus
+Operations, Northwind Traders

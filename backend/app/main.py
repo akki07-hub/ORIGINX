@@ -1,0 +1,58 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.core.config import settings
+from app.core.db import ensure_schema, make_client
+from app.core.security import CSRF_HEADER, CSRF_VALUE
+from app.routers import auth, demo, insights, investigations, reports
+
+log = logging.getLogger("originx")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    client = make_client()
+    app.state.db = client[settings.mongo_db]
+    await ensure_schema(app.state.db)
+    settings.storage_dir.mkdir(parents=True, exist_ok=True)
+    yield
+    await client.close()
+
+
+app = FastAPI(title="ORIGINX API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True,
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def csrf_guard(request: Request, call_next):
+    # Cross-site forms cannot set custom headers, so this header (plus SameSite cookies) blocks CSRF.
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith("/api/") \
+            and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+        return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)
+    if int(request.headers.get("content-length") or 0) > (settings.max_upload_mb + 2) * 1024 * 1024:
+        return JSONResponse({"detail": f"Request larger than {settings.max_upload_mb} MB"}, status_code=413)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    log.exception("Unhandled error on %s", request.url.path)  # path only: never log email content
+    return JSONResponse({"detail": "Internal error"}, status_code=500)
+
+
+@app.get("/api/health")
+async def health(request: Request):
+    await request.app.state.db.command("ping")
+    return {"status": "ok"}
+
+
+for r in (auth, investigations, insights, reports, demo):
+    app.include_router(r.router)
