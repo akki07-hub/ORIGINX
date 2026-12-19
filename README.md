@@ -128,13 +128,30 @@ deletes or modifies mail, and it does no background scanning.
 
 ### Securing MongoDB
 
-The local MongoDB in development runs **without access control**. To enforce the append-only audit role:
+MongoDB installs with access control **off**. Turn it on in this order: create the users first, while you can
+still connect without a login.
 
-1. Create an admin user, then set `security: authorization: enabled` in `mongod.cfg` and restart the service.
-2. `python scripts/setup_db.py --create-app-user` with an admin `MONGO_URI`.
-3. Point `MONGO_URI` at the new `originx_app` user, which can only `find`/`insert` on `audit_logs`.
+1. Create the users (generated passwords, never printed):
+   ```powershell
+   .venv\Scripts\python.exe scripts\setup_db.py --provision
+   ```
+   | User | Can do | Stored in |
+   |---|---|---|
+   | `originx_admin` | everything (root) | `backend/.mongo-admin.env`. Move it to a password manager |
+   | `originx_app` | read/write ORIGINX data; **only find + insert on `audit_logs`**; no drops, no other databases | `MONGO_URI` in `backend/.env` |
+   | `originx_test` | owner of `originx_test` only | `MONGO_TEST_URI` in `backend/.env` |
+2. In an **administrator** PowerShell, add this to `C:\Program Files\MongoDB\Server\<version>\bin\mongod.cfg`
+   (replacing `#security:`), then run `Restart-Service MongoDB`:
+   ```yaml
+   security:
+     authorization: enabled
+   ```
+3. Restart the API. Schema changes later: `python scripts/setup_db.py` (it uses the admin login automatically).
 
-Independently of that, every audit entry hashes the previous one, and **Digital Evidence** verifies the whole chain.
+With this on, anonymous connections are refused and even the app itself cannot edit or delete audit entries.
+Independently, every audit entry hashes the previous one, and **Digital Evidence** verifies the whole chain.
+
+To undo: restore `mongod.cfg.bak-originx` next to `mongod.cfg` and restart the service.
 
 ---
 

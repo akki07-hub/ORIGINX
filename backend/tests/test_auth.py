@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from pymongo import MongoClient
 
 from app.main import app
-from tests.conftest import make_user
+from tests.conftest import TEST_URI, make_user
 
 
 def test_register_login_me(client):
@@ -32,7 +32,7 @@ def test_audit_chain_detects_tampering(client):
     import asyncio
     make_user(client, "c@example.com")
     assert asyncio.run(_verify_with_fresh_client())["valid"]
-    raw = MongoClient()["originx_test"].audit_logs
+    raw = MongoClient(TEST_URI)["originx_test"].audit_logs
     first = raw.find_one(sort=[("seq", 1)])
     raw.update_one({"_id": first["_id"]}, {"$set": {"action": "forged"}})
     result = asyncio.run(_verify_with_fresh_client())

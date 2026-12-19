@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pymongo.errors import OperationFailure
 
 from app.core.config import settings
 from app.core.db import ensure_schema, make_client
@@ -17,7 +18,12 @@ log = logging.getLogger("originx")
 async def lifespan(app: FastAPI):
     client = make_client()
     app.state.db = client[settings.mongo_db]
-    await ensure_schema(app.state.db)
+    try:
+        await ensure_schema(app.state.db)
+    except OperationFailure as e:
+        if e.code != 13:  # 13 = Unauthorized: the least-privilege app user can't manage schema; setup_db.py does
+            raise
+        log.info("Schema is managed by scripts/setup_db.py (app user has no schema privileges)")
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
     yield
     await client.close()

@@ -6,7 +6,7 @@ from pymongo import MongoClient
 
 from app.core.config import settings
 from app.services import netguard
-from tests.conftest import make_user
+from tests.conftest import TEST_URI, make_user
 
 
 def test_oauth_state_pkce_and_encrypted_tokens(client, monkeypatch):
@@ -35,7 +35,7 @@ def test_oauth_state_pkce_and_encrypted_tokens(client, monkeypatch):
     again = client.get(f"/api/integrations/gmail/callback?state={q['state'][0]}&code=abc", follow_redirects=False)
     assert "mailbox_error" in again.headers["location"]
 
-    row = MongoClient()["originx_test"].email_connections.find_one({"provider": "gmail"})
+    row = MongoClient(TEST_URI)["originx_test"].email_connections.find_one({"provider": "gmail"})
     assert "SECRET" not in str(row) and row["account"] == "me@example.com"
     conns = client.get("/api/integrations").json()
     assert next(c for c in conns if c["provider"] == "gmail")["connected"] is True
