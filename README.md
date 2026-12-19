@@ -96,15 +96,26 @@ audit-chain tamper detection, OAuth state/PKCE and encrypted token storage, and 
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-haiku-5-5`) | AI content analysis |
 | `VIRUSTOTAL_API_KEY`, `VIRUSTOTAL_MAX_LOOKUPS` | IP / domain / URL reputation (lookup only, URLs are **never submitted**) |
 | `ABUSEIPDB_API_KEY` | Sending-IP abuse reputation |
-| `GEOIP_CITY_DB`, `GEOIP_ASN_DB` | Geolocation & ASN via local MaxMind GeoLite2 `.mmdb` files |
+| `GEOIP_CITY_DB`, `GEOIP_ASN_DB` | Geolocation & ASN via local `.mmdb` files (DB-IP Lite or MaxMind GeoLite2) |
 | `TOKEN_ENCRYPTION_KEY` + Google / Microsoft client IDs | Gmail and Outlook integration |
 
 Results are cached for 24 h in `intel_cache` to respect free-tier rate limits.
 
-### Geolocation (MaxMind GeoLite2)
+### Geolocation (DB-IP Lite or MaxMind GeoLite2)
 
-Create a free MaxMind account, download **GeoLite2-City** and **GeoLite2-ASN** (`.mmdb`), and set the two paths.
-Lookups are local, so IPs never leave your machine. The UI and report state that a location describes network
+Any MaxMind-format `.mmdb` City + ASN pair works. The default setup uses **DB-IP Lite**: free, no account,
+CC BY 4.0. The map credits DB-IP as the license requires.
+
+```powershell
+New-Item -ItemType Directory -Force backend\geoip
+curl.exe -o backend\geoip\dbip-city-lite.mmdb.gz https://download.db-ip.com/free/dbip-city-lite-2026-12.mmdb.gz
+curl.exe -o backend\geoip\dbip-asn-lite.mmdb.gz  https://download.db-ip.com/free/dbip-asn-lite-2026-12.mmdb.gz
+```
+
+Unzip both (7-Zip, or Python's `gzip`), then set `GEOIP_CITY_DB` and `GEOIP_ASN_DB` in `backend/.env` to the full
+paths of the `.mmdb` files. DB-IP publishes a new file each month; change `2026-12` to the current month.
+Alternatively use MaxMind **GeoLite2-City** and **GeoLite2-ASN** (free account). If you do, update the credit in
+`frontend/src/components/OriginMap.tsx`. Lookups are local, so IPs never leave your machine. The UI and report state that a location describes network
 infrastructure, not the attacker.
 
 ### Gmail

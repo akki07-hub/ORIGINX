@@ -149,7 +149,7 @@ async def status(user: dict = Depends(current_user)):
         "ai": s(bool(settings.anthropic_api_key), f"Anthropic {settings.anthropic_model}"),
         "virustotal": s(bool(settings.virustotal_api_key), f"Max {settings.virustotal_max_lookups} lookups/investigation"),
         "abuseipdb": s(bool(settings.abuseipdb_api_key), "IP abuse reputation"),
-        "geoip": s(bool(settings.geoip_city_db), "MaxMind GeoLite2 local database"),
+        "geoip": s(bool(settings.geoip_city_db), "Local .mmdb database (DB-IP Lite or MaxMind GeoLite2)"),
         "gmail": s(bool(settings.google_client_id and settings.google_client_secret and settings.token_encryption_key),
                    "Gmail API, read-only scope"),
         "outlook": s(bool(settings.microsoft_client_id and settings.microsoft_client_secret

@@ -199,7 +199,7 @@ function OriginTab({ inv }: { inv: Investigation }) {
   if (!o) return <Empty title="No origin data" />
   return (
     <div className="space-y-4">
-      <OriginMap points={o.map_points} emptyText={o.ips.length ? 'No mappable public IPs. They are private or documentation addresses, or GeoLite2 is not configured.' : 'No sending IPs could be extracted from the headers.'} />
+      <OriginMap points={o.map_points} emptyText={o.ips.length ? 'No mappable public IPs. They are private or documentation addresses, or no geolocation database is configured.' : 'No sending IPs could be extracted from the headers.'} />
       <p className="text-xs text-muted-foreground">{o.disclaimer}</p>
       <Card size="sm"><CardHeader><CardTitle>Infrastructure IPs</CardTitle></CardHeader>
         <CardContent className="space-y-3">{o.ips.length === 0 ? <p className="text-sm text-muted-foreground">None found.</p> : o.ips.map((ip) => (

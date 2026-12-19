@@ -30,25 +30,31 @@ def _reader(path: str):
     return maxminddb.open_database(path)
 
 
+GEO_SOURCE = "Geolocation database"
+
+
 def geolocate(ip: str) -> dict:
     if not settings.geoip_city_db:
-        return _record("MaxMind GeoLite2", "not_configured", note="Set GEOIP_CITY_DB to a GeoLite2-City.mmdb file")
+        return _record(GEO_SOURCE, "not_configured", note="Set GEOIP_CITY_DB to a City .mmdb file (DB-IP Lite or GeoLite2)")
     try:
-        city = _reader(settings.geoip_city_db).get(ip) or {}
+        reader = _reader(settings.geoip_city_db)
+        city = reader.get(ip) or {}
         asn = _reader(settings.geoip_asn_db).get(ip) or {} if settings.geoip_asn_db else {}
+        db_type = reader.metadata().database_type  # e.g. "DBIP-City-Lite" or "GeoLite2-City"
     except Exception as e:
-        return _record("MaxMind GeoLite2", "error", note=f"Database error: {type(e).__name__}")
+        return _record(GEO_SOURCE, "error", note=f"Database error: {type(e).__name__}")
     if not city and not asn:
-        return _record("MaxMind GeoLite2", "not_found", note="IP not in database")
+        return _record(GEO_SOURCE, "not_found", note="IP not in database")
+    credit = " IP Geolocation by DB-IP (CC BY 4.0)." if db_type.upper().startswith("DBIP") else ""
     loc = city.get("location", {})
-    return _record("MaxMind GeoLite2 (local database)", "ok", {
+    return _record(f"{db_type} (local database)", "ok", {
         "country": city.get("country", {}).get("names", {}).get("en"),
         "country_code": city.get("country", {}).get("iso_code"),
         "city": city.get("city", {}).get("names", {}).get("en"),
         "latitude": loc.get("latitude"), "longitude": loc.get("longitude"),
         "accuracy_radius_km": loc.get("accuracy_radius"),
         "asn": asn.get("autonomous_system_number"), "as_org": asn.get("autonomous_system_organization"),
-    }, note="Locates network infrastructure, not a person. VPNs, proxies and cloud hosts hide the real sender.")
+    }, note="Locates network infrastructure, not a person. VPNs, proxies and cloud hosts hide the real sender." + credit)
 
 
 async def _cached(db, key: str, fetch) -> dict:
@@ -183,7 +189,7 @@ async def gather_origin(db, parsed: dict, received: dict | None) -> dict:
     for e in ips:
         for lk in e["lookups"]:
             r = lk["result"]
-            if lk["source"].startswith("MaxMind") and lk["status"] == "ok" and r.get("latitude") is not None:
+            if lk["status"] == "ok" and r.get("latitude") is not None:  # geolocation records carry coordinates
                 map_points.append({"ip": e["ip"], "role": e["role"], "lat": r["latitude"], "lon": r["longitude"],
                                    "city": r.get("city"), "country": r.get("country"),
                                    "accuracy_radius_km": r.get("accuracy_radius_km")})

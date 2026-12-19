@@ -18,10 +18,10 @@ export default function OriginIntel() {
       <div className="mb-4 flex gap-2 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" />
         <div>{data.disclaimer} VPNs, proxies, cloud hosts and compromised servers mean a location never identifies the attacker.
-          {!data.geo_configured && ' GeoLite2 is not configured, so no IP has been geolocated. See README → Geolocation.'}
+          {!data.geo_configured && ' No geolocation database is configured, so no IP has been geolocated. See README → Geolocation.'}
           {data.unmapped_ips > 0 && ` ${data.unmapped_ips} IP(s) could not be mapped (private, documentation-range or unknown).`}</div>
       </div>
-      <OriginMap points={data.points} height={460} emptyText={data.geo_configured ? 'No public sending IPs among your investigations yet.' : 'Configure MaxMind GeoLite2 to map public sending IPs.'} />
+      <OriginMap points={data.points} height={460} emptyText={data.geo_configured ? 'No public sending IPs among your investigations yet.' : 'Configure a geolocation database (README → Geolocation) to map public sending IPs.'} />
       {data.points.length > 0 && (
         <Card className="mt-4"><CardHeader><CardTitle>Located infrastructure</CardTitle></CardHeader>
           <CardContent><Table>

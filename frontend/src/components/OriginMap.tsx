@@ -16,7 +16,8 @@ export default function OriginMap({ points, height = 360, emptyText }: { points:
   return (
     <div style={{ height }} className="overflow-hidden rounded-lg border [&_.leaflet-tile-pane]:[filter:invert(1)_hue-rotate(180deg)_brightness(0.85)_contrast(0.9)]">
       <MapContainer center={center} zoom={points.length === 1 ? 5 : 2} scrollWheelZoom={false} style={{ height: '100%' }} worldCopyJump>
-        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        {/* shortcut: credits DB-IP (CC BY 4.0, required); change if you switch to MaxMind GeoLite2 */}
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | <a href="https://db-ip.com">IP Geolocation by DB-IP</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {points.map((p, i) => {
           const color = p.risk_level ? RISK_HEX[p.risk_level] : p.role === 'handoff' ? '#0ea5c4' : '#e8692a'
