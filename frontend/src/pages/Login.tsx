@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ErrorBox, Logo } from '@/components/common'
+import { TraceScene } from '@/components/Motion'
 import { useAuth } from '@/lib/auth'
 
 export default function Login() {
@@ -39,6 +40,7 @@ export default function Login() {
       <div className="relative hidden overflow-hidden border-r bg-sidebar p-12 lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--primary)_1px,transparent_1px),linear-gradient(90deg,var(--primary)_1px,transparent_1px)] [background-size:44px_44px]" />
         <Logo />
+        <TraceScene className="relative mx-auto max-w-lg" />
         <div className="relative max-w-md space-y-5">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight">Every email leaves a trail.<br /><span className="text-primary">ORIGINX follows it.</span></h2>
           <ul className="space-y-2.5 text-sm text-muted-foreground">

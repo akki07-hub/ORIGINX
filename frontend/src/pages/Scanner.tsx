@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorBox, PageHeader } from '@/components/common'
+import { ScanLoader } from '@/components/Motion'
 import { api, useApi } from '@/lib/api'
 import { fmtBytes, fmtDate } from '@/lib/format'
 import type { Summary } from '@/lib/types'
@@ -18,11 +19,7 @@ const STEPS = ['Preserving evidence & hashing', 'Verifying SPF / DKIM / DMARC', 
 function Progress() {
   const [i, setI] = useState(0)
   useEffect(() => { const t = setInterval(() => setI((x) => Math.min(x + 1, STEPS.length - 1)), 1800); return () => clearInterval(t) }, [])
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
-      <Loader2 className="size-4 animate-spin text-primary" />{STEPS[i]}…
-    </div>
-  )
+  return <ScanLoader label={`${STEPS[i]}…`} />
 }
 
 function UploadTab({ onDone }: { onDone: (s: Summary) => void }) {

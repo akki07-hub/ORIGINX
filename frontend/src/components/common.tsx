@@ -23,7 +23,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       </svg>
       {!compact && (
         <div className="leading-tight">
-          <div className="text-[15px] font-semibold tracking-[0.18em]">ORIGINX</div>
+          <div className="font-display text-base font-bold tracking-[0.22em] text-foreground">ORIGINX</div>
           <div className="text-[10px] text-muted-foreground">Trace the Origin. Expose the Threat.</div>
         </div>
       )}

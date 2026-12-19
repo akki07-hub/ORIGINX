@@ -33,7 +33,7 @@ export default function AppShell() {
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
             className={({ isActive }) => cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--primary)]')}>
+              isActive && 'bg-gradient-to-r from-ion/15 to-transparent font-medium text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--ion)] [&_svg]:text-ion [&_svg]:drop-shadow-[0_0_6px_var(--ion)]')}>
             <Icon className="size-4" />{label}
           </NavLink>
         ))}

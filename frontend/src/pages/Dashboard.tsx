@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertOctagon, Briefcase, Fish, MailCheck, MailWarning, Network, ScanLine, ShieldAlert } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { DemoBadge, Empty, ErrorBox, LinkButton, Loading, PageHeader, RiskBadge } from '@/components/common'
+import { Reveal, TraceScene } from '@/components/Motion'
+import { DemoBadge, Empty, ErrorBox, LinkButton, Loading, RiskBadge } from '@/components/common'
 import { useApi } from '@/lib/api'
 import { RISK_HEX, fmtDate } from '@/lib/format'
 import type { RiskLevel, Summary } from '@/lib/types'
@@ -48,6 +49,31 @@ export function InvestigationRow({ s }: { s: Summary }) {
   )
 }
 
+function Hero({ analysed, highRisk, campaigns }: { analysed: number; highRisk: number; campaigns: number }) {
+  return (
+    <section className="relative mb-8 overflow-hidden rounded-2xl border border-ion/15 bg-gradient-to-br from-[#0d1430]/90 via-[#0a0f24]/80 to-[#120b2e]/90 p-6 md:p-8">
+      <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
+        <div className="max-w-xl">
+          <h1 className="ox-sheen text-3xl font-semibold leading-tight md:text-[2.6rem]">Every email leaves a trail.</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            ORIGINX checks who really sent a message, follows it back through every server it passed, and links it to
+            the campaigns it belongs to.
+          </p>
+          <p className="mt-4 text-sm text-foreground/90">
+            {analysed === 0 ? 'Nothing investigated yet. Start with one email, or load the demo dataset.'
+              : `You've investigated ${analysed} email${analysed === 1 ? '' : 's'}: ${highRisk} high-risk, across ${campaigns} campaign${campaigns === 1 ? '' : 's'}.`}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <LinkButton to="/scanner" size="lg" className="shadow-[0_0_24px_-6px_var(--ion)]"><ScanLine />Investigate an email</LinkButton>
+            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'Open campaign graph' : 'Load demo data'}</LinkButton>
+          </div>
+        </div>
+        <TraceScene className="max-h-72" />
+      </div>
+    </section>
+  )
+}
+
 export default function Dashboard() {
   const { data, error, loading } = useApi<Dash>('/api/dashboard')
   if (loading && !data) return <Loading label="Loading dashboard" />
@@ -57,8 +83,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Security overview" subtitle="Every number below is computed from your stored investigations."
-        actions={<LinkButton to="/scanner"><ScanLine />Investigate an email</LinkButton>} />
+      <Hero analysed={t.analysed} highRisk={t.high_risk} campaigns={t.campaigns} />
       {t.analysed === 0 ? (
         <Empty title="No investigations yet" icon={<ShieldAlert className="size-8" />}>
           Upload an original <code>.eml</code> file in the Email Scanner, or load the labelled demo dataset from Settings
@@ -70,7 +95,7 @@ export default function Dashboard() {
         </Empty>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+          <Reveal className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
             <Stat label="Emails analysed" value={t.analysed} icon={ScanLine} />
             <Stat label="Safe" value={t.safe} icon={MailCheck} tone="text-risk-safe" />
             <Stat label="Suspicious" value={t.suspicious} icon={MailWarning} tone="text-risk-medium" />
@@ -79,9 +104,9 @@ export default function Dashboard() {
             <Stat label="BEC" value={t.bec} icon={Briefcase} />
             <Stat label="Campaigns" value={t.campaigns} icon={Network} tone="text-primary" />
             <Stat label="Failed analyses" value={t.failed} icon={AlertOctagon} />
-          </div>
+          </Reveal>
 
-          <div className="grid gap-4 lg:grid-cols-5">
+          <Reveal className="grid gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader><CardTitle>Analysis activity · last 14 days</CardTitle></CardHeader>
               <CardContent className="h-64">
@@ -114,9 +139,9 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </CardContent>
             </Card>
-          </div>
+          </Reveal>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <Reveal className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader><CardTitle>Recent threat alerts</CardTitle></CardHeader>
               <CardContent>
@@ -128,7 +153,7 @@ export default function Dashboard() {
               <CardHeader><CardTitle>Recent investigations</CardTitle></CardHeader>
               <CardContent>{data.recent.map((s) => <InvestigationRow key={s.id} s={s} />)}</CardContent>
             </Card>
-          </div>
+          </Reveal>
           {data.categories.length > 0 && (
             <Card>
               <CardHeader><CardTitle>Threat categories (non-safe emails)</CardTitle></CardHeader>
