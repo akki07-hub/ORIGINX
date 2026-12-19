@@ -85,12 +85,13 @@ function PasteTab({ onDone }: { onDone: (s: Summary) => void }) {
   }
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 rounded-lg border border-risk-medium/30 bg-risk-medium/10 p-3 text-sm text-risk-medium">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        Pasted body text has no trustworthy headers, so authentication and origin checks cannot run. You get content
-        analysis only. Pasting the full raw source (headers included) enables header checks, but DKIM may be unverifiable after copy-paste.
-      </div>
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={12} className="font-mono text-xs"
+      <p className="flex gap-2 text-xs text-muted-foreground">
+        <Info className="mt-px size-3.5 shrink-0" />
+        Pasting body text gives content analysis only. For sender authentication and origin tracing, upload the
+        original .eml, or paste the full raw source including headers.
+      </p>
+      {/* the UI kit's textarea auto-sizes to content (ignores rows), so give it a real working height */}
+      <Textarea value={text} onChange={(e) => setText(e.target.value)} className="min-h-72 max-h-[60vh] font-mono text-xs"
         placeholder="Paste the email body, or the full raw message source…" maxLength={2_000_000} />
       {error && <ErrorBox message={error} />}
       <div className="flex justify-end">{busy ? <Progress /> : <Button disabled={!text.trim()} onClick={submit}>Analyse content</Button>}</div>
