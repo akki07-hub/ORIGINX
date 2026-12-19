@@ -56,7 +56,7 @@ export default function GraphView({ nodes, edges, height = 560 }: { nodes: Graph
           'background-width': '56%', 'background-height': '56%',
           'border-width': 2, 'border-color': (n: cytoscape.NodeSingular) => TYPE_STYLE[n.data('type')]?.color ?? '#94a3b8',
           width: 38, height: 38, shape: 'ellipse',
-          label: 'data(label)', color: '#c9d3f5', 'font-size': 13, 'text-valign': 'bottom', 'text-margin-y': 6,
+          label: 'data(label)', color: '#c9d3f5', 'font-size': 13, 'font-family': 'Arial, Helvetica, sans-serif', 'text-valign': 'bottom', 'text-margin-y': 6,
           'text-wrap': 'wrap', 'text-max-width': '170px',
           'text-background-color': '#060814', 'text-background-opacity': 0.75, 'text-background-padding': '2px',
         } },
@@ -68,7 +68,7 @@ export default function GraphView({ nodes, edges, height = 560 }: { nodes: Graph
         { selector: 'edge', style: {
           width: 1.4, 'line-color': '#3b4675', 'curve-style': 'bezier', 'target-arrow-shape': 'triangle',
           'target-arrow-color': '#3b4675', 'arrow-scale': 0.9,
-          label: 'data(rel)', 'font-size': 11, color: '#a9b4dc', 'text-rotation': 'autorotate',
+          label: 'data(rel)', 'font-size': 11, 'font-family': 'Arial, Helvetica, sans-serif', color: '#a9b4dc', 'text-rotation': 'autorotate',
           'text-background-color': '#060814', 'text-background-opacity': 0.9, 'text-background-padding': '2px',
         } },
         { selector: 'edge[kind="member"]', style: { 'line-color': '#ff4d8d', 'target-arrow-color': '#ff4d8d',

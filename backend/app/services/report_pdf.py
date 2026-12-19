@@ -2,7 +2,8 @@
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from reportlab.graphics.shapes import Circle, Drawing, Line, String
+from reportlab.graphics.shapes import Drawing, Line, Polygon, PolyLine, String
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -23,13 +24,29 @@ def P(text, style=BODY):
 
 
 def logo() -> Drawing:
-    d = Drawing(160, 34)
-    d.add(Circle(16, 17, 13, strokeColor=CYAN, strokeWidth=2, fillColor=None))
-    d.add(Circle(16, 17, 4, strokeColor=None, fillColor=CYAN))
-    d.add(Line(16, 0, 16, 34, strokeColor=CYAN, strokeWidth=1))
-    d.add(Line(0, 17, 32, 17, strokeColor=CYAN, strokeWidth=1))
-    d.add(String(40, 18, "ORIGINX", fontName="Helvetica-Bold", fontSize=16, fillColor=NAVY))
-    d.add(String(40, 6, "Trace the Origin. Expose the Threat.", fontName="Helvetica", fontSize=7, fillColor=GREY))
+    """The ORIGINX mark (frontend/public/logo-mark.svg) redrawn in ReportLab shapes, with the wordmark."""
+    edge, body, letter, orange = colors.HexColor("#2f9fe6"), colors.HexColor("#163f63"), colors.HexColor("#0f2c47"), colors.HexColor("#ff8a1f")
+    s, h = 0.6, 38  # 64-unit SVG grid scaled to ~38 pt; SVG y runs down, PDF y runs up
+
+    def pt(x, y):
+        return x * s, h - y * s
+
+    def poly(points, **kw):
+        return Polygon([c for p in points for c in pt(*p)], **kw)
+
+    d = Drawing(220, h)
+    d.add(PolyLine([c for p in ((8, 27), (20, 18), (44, 18), (56, 27)) for c in pt(*p)], strokeColor=edge, strokeWidth=1.6))
+    d.add(poly([(17, 7), (47, 7), (47, 37), (17, 37)], fillColor=letter, strokeColor=edge, strokeWidth=1.6))
+    d.add(Line(*pt(32, 29), *pt(45, 15), strokeColor=colors.HexColor("#9ef3ff"), strokeWidth=1.2))
+    d.add(Line(*pt(29.3, 23.3), *pt(34.7, 28.7), strokeColor=orange, strokeWidth=1.8, strokeLineCap=1))
+    d.add(Line(*pt(34.7, 23.3), *pt(29.3, 28.7), strokeColor=orange, strokeWidth=1.8, strokeLineCap=1))
+    d.add(poly([(8, 27), (32, 44), (56, 27), (56, 57), (8, 57)], fillColor=body, strokeColor=edge, strokeWidth=1.6))
+    d.add(Line(*pt(10.5, 55), *pt(27.5, 41.5), strokeColor=edge, strokeWidth=1.3))
+    d.add(Line(*pt(53.5, 55), *pt(36.5, 41.5), strokeColor=edge, strokeWidth=1.3))
+    x0 = 46
+    d.add(String(x0, 17, "ORIGIN", fontName="Helvetica-Bold", fontSize=18, fillColor=NAVY))
+    d.add(String(x0 + stringWidth("ORIGIN", "Helvetica-Bold", 18), 17, "X", fontName="Helvetica-Bold", fontSize=18, fillColor=CYAN))
+    d.add(String(x0, 5, "Trace the Origin. Expose the Threat.", fontName="Helvetica", fontSize=7, fillColor=GREY))
     return d
 
 

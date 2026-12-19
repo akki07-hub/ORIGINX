@@ -12,19 +12,23 @@ export function LinkButton({ to, variant = 'default', size = 'default', classNam
   return <Link to={to} className={cn(buttonVariants({ variant, size }), className)}>{children}</Link>
 }
 
-export function Logo({ compact = false }: { compact?: boolean }) {
+/** The ORIGINX wordmark: the X carries the logo's cyan slash. */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn('font-display font-bold tracking-[0.14em] text-foreground', className)} aria-label="ORIGINX">
+      ORIGIN<span className="bg-[linear-gradient(118deg,var(--signal)_52%,var(--ion)_52%)] bg-clip-text text-transparent">X</span>
+    </span>
+  )
+}
+
+export function Logo({ compact = false, size = 'md' }: { compact?: boolean; size?: 'md' | 'lg' }) {
   return (
     <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-        <rect width="32" height="32" rx="8" className="fill-primary/10" />
-        <circle cx="16" cy="16" r="9" fill="none" className="stroke-primary" strokeWidth="2" />
-        <circle cx="16" cy="16" r="3" className="fill-primary" />
-        <path d="M16 4v5M16 23v5M4 16h5M23 16h5" className="stroke-primary" strokeWidth="2" />
-      </svg>
+      <img src="/logo-mark.svg" alt={compact ? 'ORIGINX' : ''} className={cn('shrink-0 drop-shadow-[0_0_10px_rgb(56_225_255/35%)]', size === 'lg' ? 'size-14' : 'size-9')} />
       {!compact && (
         <div className="leading-tight">
-          <div className="font-display text-base font-bold tracking-[0.22em] text-foreground">ORIGINX</div>
-          <div className="text-[10px] text-muted-foreground">Trace the Origin. Expose the Threat.</div>
+          <Wordmark className={size === 'lg' ? 'text-3xl' : 'text-[17px]'} />
+          <div className={cn('text-muted-foreground', size === 'lg' ? 'mt-1 text-sm' : 'text-[10px]')}>Trace the Origin. Expose the Threat.</div>
         </div>
       )}
     </div>

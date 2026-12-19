@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/originx-logo.webp" width="360" alt="ORIGINX logo: an open envelope with a radar scope and an orange X target"></p>
+
 # ORIGINX
 
 **Trace the Origin. Expose the Threat.**
