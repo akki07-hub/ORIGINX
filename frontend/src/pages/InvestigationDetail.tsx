@@ -28,7 +28,7 @@ function Details({ label, children }: { label: string; children: React.ReactNode
   )
 }
 
-function AuthCard({ title, plain, check }: { title: string; plain: string; check?: AuthCheck }) {
+function AuthCard({ title, full, plain, check }: { title: string; full: string; plain: string; check?: AuthCheck }) {
   const r = check?.result ?? 'skipped'
   const tone = AUTH_TEXT[r]?.tone ?? 'neutral'
   const Icon = tone === 'good' ? ShieldCheck : tone === 'bad' ? ShieldX : ShieldQuestion
@@ -37,7 +37,7 @@ function AuthCard({ title, plain, check }: { title: string; plain: string; check
     <Card size="sm">
       <CardContent className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">{title}</div>
+          <div className="text-xs text-muted-foreground"><span className="font-medium uppercase tracking-wide">{title}</span> · {full}</div>
           <Icon className={cn('size-4', tone === 'good' ? 'text-risk-safe' : tone === 'bad' ? 'text-risk-critical' : 'text-muted-foreground')} />
         </div>
         <div className="text-sm">{plain}: <AuthResult result={r} /></div>
@@ -220,9 +220,9 @@ function HeadersTab({ inv }: { inv: Investigation }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-3">
-        <AuthCard title="SPF" plain="Sending server authorised" check={a.spf} />
-        <AuthCard title="DKIM" plain="Email signature verification" check={a.dkim} />
-        <AuthCard title="DMARC" plain="Sender domain protection" check={a.dmarc} />
+        <AuthCard title="SPF" full="Sender Policy Framework" plain="Sending server authorised" check={a.spf} />
+        <AuthCard title="DKIM" full="DomainKeys Identified Mail" plain="Email signature verification" check={a.dkim} />
+        <AuthCard title="DMARC" full="Domain-based Message Authentication, Reporting and Conformance" plain="Sender domain protection" check={a.dmarc} />
       </div>
       <p className="text-xs text-muted-foreground">ORIGINX verifies these itself against current DNS and cryptographic signatures. Passing authentication does not mean an email is safe; attackers can authenticate their own domains.</p>
       {a.reported.length > 0 && (

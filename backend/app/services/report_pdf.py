@@ -100,8 +100,10 @@ def build_report(inv: dict, campaign: dict | None, generated_by: str, generated_
 
     s.append(Paragraph("4. Authentication findings", H1))
     rows = [["Check", "Result", "Detail"]]
-    for k, label in (("spf", "SPF — sending server authorised"), ("dkim", "DKIM — signature verification"),
-                     ("dmarc", "DMARC — sender domain protection")):
+    for k, label in (("spf", "SPF (Sender Policy Framework): sending server authorised"),
+                     ("dkim", "DKIM (DomainKeys Identified Mail): signature verification"),
+                     ("dmarc", "DMARC (Domain-based Message Authentication, Reporting and Conformance): "
+                               "sender domain protection")):
         r = auth.get(k, {})
         rows.append([label, (r.get("result") or "—").upper(), r.get("reason") or ""])
     s.append(table(rows, [52 * mm, 25 * mm, W - 77 * mm]))
