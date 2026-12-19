@@ -1,8 +1,21 @@
-import { Circle, CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import { useEffect } from 'react'
+import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
 import { MapPinOff } from 'lucide-react'
 import { RISK_HEX } from '@/lib/format'
 import type { MapPoint } from '@/lib/types'
+
+// MapContainer only reads `center` on first render, so re-frame the map whenever the points change
+// (e.g. navigating from one investigation to another).
+function FitToPoints({ points }: { points: MapPoint[] }) {
+  const map = useMap()
+  const key = points.map((p) => `${p.lat},${p.lon}`).join('|')
+  useEffect(() => {
+    if (points.length === 1) map.setView([points[0].lat, points[0].lon], 5)
+    else if (points.length > 1) map.fitBounds(points.map((p) => [p.lat, p.lon] as [number, number]), { padding: [40, 40], maxZoom: 6 })
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
 
 export default function OriginMap({ points, height = 360, emptyText }: { points: MapPoint[]; height?: number; emptyText: string }) {
   if (!points.length) {
@@ -19,6 +32,7 @@ export default function OriginMap({ points, height = 360, emptyText }: { points:
         {/* shortcut: credits DB-IP (CC BY 4.0, required); change if you switch to MaxMind GeoLite2 */}
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | <a href="https://db-ip.com">IP Geolocation by DB-IP</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        <FitToPoints points={points} />
         {points.map((p, i) => {
           const color = p.risk_level ? RISK_HEX[p.risk_level] : p.role === 'handoff' ? '#0ea5c4' : '#e8692a'
           return (
