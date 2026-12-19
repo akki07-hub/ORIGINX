@@ -28,20 +28,41 @@ function Details({ label, children }: { label: string; children: React.ReactNode
   )
 }
 
-function AuthCard({ title, full, plain, check }: { title: string; full: string; plain: string; check?: AuthCheck }) {
-  const r = check?.result ?? 'skipped'
-  const tone = AUTH_TEXT[r]?.tone ?? 'neutral'
+// What each check result means for this particular email, in everyday words.
+function explainSpf(r: string, d: string) {
+  return ({ pass: `The server that sent this is on ${d}'s list of allowed senders.`,
+    fail: `The server that sent this is NOT allowed to send email for ${d}.`,
+    softfail: `The server that sent this isn't on ${d}'s list of allowed senders.`,
+    neutral: `${d} doesn't say whether this server may send for it.`,
+    none: `${d} doesn't publish a list of servers allowed to send its email.` } as Record<string, string>)[r]
+    ?? 'This could not be checked.'
+}
+function explainDkim(r: string, signer?: string) {
+  return ({ pass: `It carries a valid digital signature${signer ? ` from ${signer}` : ''}, so it wasn't changed on the way to you.`,
+    fail: 'Its digital signature is broken: the email may have been altered or forged.',
+    none: "It isn't digitally signed, so we can't confirm it wasn't changed.",
+    unverifiable: "Its signature couldn't be checked (the sender may have changed their key since)." } as Record<string, string>)[r]
+    ?? 'This could not be checked.'
+}
+function explainDmarc(r: string, d: string) {
+  return ({ pass: `The "From" address you see really belongs to the verified sender, ${d}.`,
+    fail: `The "From" address says ${d}, but nothing proves ${d} actually sent it. A common sign of a faked sender.`,
+    none: `${d} hasn't set up protection against people faking its address.` } as Record<string, string>)[r]
+    ?? 'This could not be checked.'
+}
+
+function AuthCard({ title, full, plain, result, explain }: { title: string; full: string; plain: string; result: string; explain: string }) {
+  const tone = AUTH_TEXT[result]?.tone ?? 'neutral'
   const Icon = tone === 'good' ? ShieldCheck : tone === 'bad' ? ShieldX : ShieldQuestion
-  const reason = check?.reason
   return (
     <Card size="sm">
-      <CardContent className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-muted-foreground"><span className="font-medium uppercase tracking-wide">{title}</span> · {full}</div>
-          <Icon className={cn('size-4', tone === 'good' ? 'text-risk-safe' : tone === 'bad' ? 'text-risk-critical' : 'text-muted-foreground')} />
+      <CardContent className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sm">{plain}: <AuthResult result={result} /></div>
+          <Icon className={cn('size-4 shrink-0', tone === 'good' ? 'text-risk-safe' : tone === 'bad' ? 'text-risk-critical' : 'text-muted-foreground')} />
         </div>
-        <div className="text-sm">{plain}: <AuthResult result={r} /></div>
-        <p className="text-xs text-muted-foreground">{String(reason ?? '')}</p>
+        <p className="text-sm text-muted-foreground">{explain}</p>
+        <div className="text-[11px] text-muted-foreground/70">{title} · {full}</div>
       </CardContent>
     </Card>
   )
@@ -214,14 +235,54 @@ function HeadersTab({ inv }: { inv: Investigation }) {
   const p = inv.parsed!
   if (p.content_only) return <Empty title="No headers available">This was pasted body text, so authentication and routing cannot be analysed. Upload the original .eml for header forensics.</Empty>
   const a = inv.authentication!
+  const from = p.from?.domain ?? 'the sender'
+  const spf = a.spf.result, dkim = a.dkim.result, dmarc = a.dmarc.result
+  const signer = (a.dkim.signatures as AuthCheck[] | undefined)?.find((s) => s.result === 'pass')?.domain as string | undefined
+  const handoff = inv.received?.hops.find((h) => h.trust === 'handoff')
+  const verdict =
+    dmarc === 'fail' || (spf === 'fail' && dkim !== 'pass')
+      ? { tone: 'bad' as const, Icon: ShieldX, text: `This email claims to be from ${from}, but ${from}'s own email checks say it wasn't sent by them. The sender is probably faked.` }
+      : dmarc === 'pass'
+        ? { tone: 'good' as const, Icon: ShieldCheck, text: `This email really was sent by ${from}. Its sending server, digital signature and sender address all check out.` }
+        : [spf, dkim, dmarc].every((r) => r === 'none')
+          ? { tone: 'warn' as const, Icon: ShieldQuestion, text: `${from} has no email protection set up, so nobody can confirm who really sent this. Scam domains often look like this.` }
+          : { tone: 'warn' as const, Icon: ShieldQuestion, text: `We couldn't fully confirm that ${from} sent this email. Treat the sender as unverified.` }
+  const warnings = (inv.header_findings ?? []).filter((f) => f.severity !== 'info')
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-3">
-        <AuthCard title="SPF" full="Sender Policy Framework" plain="Sending server authorised" check={a.spf} />
-        <AuthCard title="DKIM" full="DomainKeys Identified Mail" plain="Email signature verification" check={a.dkim} />
-        <AuthCard title="DMARC" full="Domain-based Message Authentication, Reporting and Conformance" plain="Sender domain protection" check={a.dmarc} />
+      <div className={cn('flex gap-3 rounded-xl border p-4', verdict.tone === 'good' ? 'border-risk-safe/40 bg-risk-safe/5'
+        : verdict.tone === 'bad' ? 'border-risk-critical/40 bg-risk-critical/5' : 'border-risk-medium/40 bg-risk-medium/5')}>
+        <verdict.Icon className={cn('mt-0.5 size-5 shrink-0', TONE_CLASS[verdict.tone])} />
+        <div className="space-y-1">
+          <div className="font-medium">Is the sender genuine?</div>
+          <p className="text-sm">{verdict.text}</p>
+          {handoff && <p className="text-xs text-muted-foreground">Handed to your mail provider ({handoff.by_host}) by {handoff.from_host || 'a server'} at {handoff.ip}.</p>}
+          {verdict.tone === 'good' && <p className="text-xs text-muted-foreground">A genuine sender doesn't make an email safe. Check the Threat analysis tab for what the email asks you to do.</p>}
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground">ORIGINX verifies these itself against current DNS and cryptographic signatures. Passing authentication does not mean an email is safe; attackers can authenticate their own domains.</p>
+      <div className="grid gap-3 md:grid-cols-3">
+        <AuthCard title="SPF" full="Sender Policy Framework" plain="Sending server allowed" result={spf} explain={explainSpf(spf, a.spf.domain as string ?? from)} />
+        <AuthCard title="DKIM" full="DomainKeys Identified Mail" plain="Digital signature" result={dkim} explain={explainDkim(dkim, signer)} />
+        <AuthCard title="DMARC" full="Domain-based Message Authentication, Reporting and Conformance" plain="Sender address genuine" result={dmarc} explain={explainDmarc(dmarc, from)} />
+      </div>
+      <Card size="sm"><CardHeader><CardTitle>Warning signs</CardTitle></CardHeader>
+        <CardContent>{warnings.length ? (
+          <div className="divide-y">{warnings.map((f, i) => (
+            <div key={i} className="flex gap-3 py-2 text-sm">
+              <span className={cn('w-16 shrink-0 text-xs font-medium uppercase', SEV[f.severity])}>{f.severity}</span>
+              <div><div>{f.title}</div><div className="text-xs text-muted-foreground">{f.detail}</div></div>
+            </div>))}</div>
+        ) : <p className="text-sm text-muted-foreground">No warning signs found in the sender details, links or attachments.</p>}</CardContent></Card>
+      <Details label="Show technical details (for analysts)">
+      <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">ORIGINX verifies SPF, DKIM and DMARC itself against current DNS and cryptographic signatures.
+        Engine results: SPF “{String(a.spf.reason ?? '')}”, DKIM “{String(a.dkim.reason ?? '')}”, DMARC “{String(a.dmarc.reason ?? '')}”.</p>
+      {(inv.header_findings ?? []).some((f) => f.severity === 'info') && (
+        <Card size="sm"><CardHeader><CardTitle>Informational notes</CardTitle></CardHeader>
+          <CardContent className="divide-y">{(inv.header_findings ?? []).filter((f) => f.severity === 'info').map((f, i) => (
+            <div key={i} className="py-2 text-sm"><div>{f.title}</div><div className="text-xs text-muted-foreground">{f.detail}</div></div>))}
+          </CardContent></Card>
+      )}
       {a.reported.length > 0 && (
         <Card size="sm"><CardHeader><CardTitle>Authentication-Results headers (as reported)</CardTitle>
           <CardDescription>Only the topmost header from the mailbox provider that delivered the message is trusted. Lower ones could have been written by the sender.</CardDescription></CardHeader>
@@ -233,14 +294,6 @@ function HeadersTab({ inv }: { inv: Investigation }) {
             </div>))}
           </CardContent></Card>
       )}
-      <Card size="sm"><CardHeader><CardTitle>Header anomalies</CardTitle></CardHeader>
-        <CardContent>{inv.header_findings?.length ? (
-          <div className="divide-y">{inv.header_findings.map((f, i) => (
-            <div key={i} className="flex gap-3 py-2 text-sm">
-              <span className={cn('w-16 shrink-0 text-xs font-medium uppercase', SEV[f.severity])}>{f.severity}</span>
-              <div><div>{f.title}</div><div className="text-xs text-muted-foreground">{f.detail}</div></div>
-            </div>))}</div>
-        ) : <p className="text-sm text-muted-foreground">No anomalies detected.</p>}</CardContent></Card>
       <Card size="sm"><CardHeader><CardTitle>SMTP route (newest hop first)</CardTitle>
         <CardDescription>The handoff hop was recorded by the recipient's own server and is the most reliable. Hops below it are claimed by upstream servers and can be forged.</CardDescription></CardHeader>
         <CardContent>{inv.received?.hops.length ? (
@@ -258,6 +311,8 @@ function HeadersTab({ inv }: { inv: Investigation }) {
         ) : <p className="text-sm text-muted-foreground">No Received headers.</p>}</CardContent></Card>
       <Details label={`Raw headers (${p.headers.length})`}>
         <pre className="max-h-[480px] overflow-auto rounded-lg border bg-muted/30 p-3 text-[11px] leading-relaxed">{p.headers.map((h) => `${h.name}: ${h.value}`).join('\n')}</pre>
+      </Details>
+      </div>
       </Details>
     </div>
   )
