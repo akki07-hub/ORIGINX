@@ -34,7 +34,7 @@ function Row({ s }: { s: Summary }) {
   return (
     <button onClick={() => navigate(`/investigations/${s.id}`)}
       className={cn('group relative grid w-full grid-cols-[auto_1fr_auto] items-start gap-x-3 border-b px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-accent/70 focus-visible:bg-accent/70 md:grid-cols-[auto_13rem_1fr_auto]',
-        !attention && 'bg-white/[0.015]')}>
+        !attention && 'bg-muted/50')}>
       <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: level ? RISK_HEX[level] : 'transparent' }} aria-hidden />
       <Shield className="mt-0.5 size-4 shrink-0" style={{ color: level ? RISK_HEX[level] : undefined }} aria-label={level ?? 'Not scored'} />
       <span className={cn('truncate text-sm md:pt-px', attention ? 'font-semibold text-foreground' : 'text-foreground/80')} title={s.from?.address}>{sender}</span>
@@ -102,7 +102,7 @@ export default function Inbox({ counts }: { counts: { all: number; threats: numb
             className={cn('flex flex-1 items-center gap-2.5 border-b-2 px-4 py-3 text-sm transition-colors sm:flex-none sm:min-w-44',
               tab === t.key ? 'border-ion font-medium text-ion' : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground')}>
             <t.icon className="size-4" />{t.label}
-            <span className={cn('ml-auto rounded-full px-1.5 text-[11px] tabular-nums sm:ml-0', tab === t.key ? 'bg-ion/15' : 'bg-muted')}>{counts[t.key]}</span>
+            <span className={cn('ml-auto rounded-full px-1.5 text-xs tabular-nums sm:ml-0', tab === t.key ? 'bg-ion/15' : 'bg-muted')}>{counts[t.key]}</span>
           </button>
         ))}
       </div>

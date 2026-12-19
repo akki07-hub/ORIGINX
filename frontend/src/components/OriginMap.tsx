@@ -27,7 +27,7 @@ export default function OriginMap({ points, height = 360, emptyText }: { points:
   }
   const center: [number, number] = points.length === 1 ? [points[0].lat, points[0].lon] : [25, 10]
   return (
-    <div style={{ height }} className="overflow-hidden rounded-lg border [&_.leaflet-tile-pane]:[filter:invert(1)_hue-rotate(180deg)_brightness(0.85)_contrast(0.9)]">
+    <div style={{ height }} className="overflow-hidden rounded-lg border">
       <MapContainer center={center} zoom={points.length === 1 ? 5 : 2} scrollWheelZoom={false} style={{ height: '100%' }} worldCopyJump>
         {/* shortcut: credits DB-IP (CC BY 4.0, required); change if you switch to MaxMind GeoLite2 */}
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | <a href="https://db-ip.com">IP Geolocation by DB-IP</a>'

@@ -36,10 +36,10 @@ function Stat({ label, value, icon: Icon, tone }: { label: string; value: number
 
 function Hero({ analysed, highRisk, campaigns }: { analysed: number; highRisk: number; campaigns: number }) {
   return (
-    <section className="relative mb-8 overflow-hidden rounded-2xl border border-ion/15 bg-gradient-to-br from-[#0d1430]/90 via-[#0a0f24]/80 to-[#120b2e]/90 p-6 md:p-8">
+    <section className="relative mb-8 overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-violet-50 p-6 md:p-8">
       <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="max-w-xl">
-          <h1 className="ox-sheen text-3xl font-semibold leading-tight md:text-[2.6rem]">Every email leaves a trail.</h1>
+          <h1 className="text-3xl font-bold leading-tight text-foreground md:text-[2.6rem]">Every email leaves a trail.</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
             ORIGINX checks who really sent a message, follows it back through every server it passed, and links it to
             the campaigns it belongs to.

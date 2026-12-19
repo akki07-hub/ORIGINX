@@ -145,7 +145,7 @@ function SampleEmails() {
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(null) }
   }
   return (
-    <Card><CardHeader><CardTitle className="flex items-center gap-2"><FlaskConical className="size-4 text-amber-300" />Sample emails</CardTitle>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><FlaskConical className="size-4 text-amber-700" />Sample emails</CardTitle>
       <CardDescription>Try ORIGINX without your own mail: 7 made-up emails, including a fake CEO payment request, fake invoices,
         login scams and one genuine email. They're marked Demo everywhere and never mix with your real investigations.</CardDescription></CardHeader>
       <CardContent className="flex flex-wrap gap-2">

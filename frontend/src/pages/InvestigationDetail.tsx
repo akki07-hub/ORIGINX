@@ -61,7 +61,7 @@ function AuthCard({ title, full, plain, result, explain }: { title: string; full
           <Icon className={cn('size-4 shrink-0', tone === 'good' ? 'text-risk-safe' : tone === 'bad' ? 'text-risk-critical' : 'text-muted-foreground')} />
         </div>
         <p className="text-sm text-muted-foreground">{explain}</p>
-        <div className="text-[11px] text-muted-foreground/70">{title} · {full}</div>
+        <div className="text-xs text-muted-foreground/70">{title} · {full}</div>
       </CardContent>
     </Card>
   )
@@ -145,7 +145,7 @@ function LookupRow({ indicator, l }: { indicator: string; l: Lookup }) {
     <TableRow>
       <TableCell className="max-w-[14rem] truncate font-mono text-xs" title={indicator}>{indicator}</TableCell>
       <TableCell className="whitespace-normal text-xs">{l.source}</TableCell>
-      <TableCell><StatusTag status={l.status} />{l.cached && <span className="ml-1 text-[10px] text-muted-foreground">cached</span>}</TableCell>
+      <TableCell><StatusTag status={l.status} />{l.cached && <span className="ml-1 text-xs text-muted-foreground">cached</span>}</TableCell>
       <TableCell className="min-w-[14rem] whitespace-normal break-words text-xs">
         {r.length ? r.map(([k, v]) => <span key={k} className="mr-2 inline-block"><span className="text-muted-foreground">{k}:</span> {String(v)}</span>) : l.note}
       </TableCell>
@@ -213,7 +213,7 @@ function Overview({ inv }: { inv: Investigation }) {
                       <TableCell className="text-xs capitalize">{i.type.replaceAll('_', ' ')}</TableCell>
                       <TableCell className="max-w-xs whitespace-normal text-xs">
                         <q>{i.evidence}</q>
-                        <div className={cn('mt-1 flex items-center gap-1 text-[10px]', i.evidence_verified ? 'text-risk-safe' : 'text-risk-medium')}>
+                        <div className={cn('mt-1 flex items-center gap-1 text-xs', i.evidence_verified ? 'text-risk-safe' : 'text-risk-medium')}>
                           {i.evidence_verified ? <><BadgeCheck className="size-3" />Quote found in email</> : <><AlertTriangle className="size-3" />Quote not found in email; treat with caution</>}
                         </div>
                       </TableCell>
@@ -301,7 +301,7 @@ function HeadersTab({ inv }: { inv: Investigation }) {
               <TableRow key={i}>
                 <TableCell className="text-xs">{i + 1}</TableCell>
                 <TableCell className="max-w-48 truncate text-xs" title={h.raw}>{h.from_host || '—'}</TableCell>
-                <TableCell className="font-mono text-xs">{h.ip ?? '—'}<div className="text-[10px] text-muted-foreground">{h.ip_class}</div></TableCell>
+                <TableCell className="font-mono text-xs">{h.ip ?? '—'}<div className="text-xs text-muted-foreground">{h.ip_class}</div></TableCell>
                 <TableCell className="max-w-48 truncate text-xs">{h.by_host}</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{fmtDate(h.timestamp)}</TableCell>
                 <TableCell className={cn('text-xs', h.trust === 'handoff' ? 'text-primary' : h.trust === 'claimed_upstream' ? 'text-risk-medium' : 'text-muted-foreground')}>
@@ -309,7 +309,7 @@ function HeadersTab({ inv }: { inv: Investigation }) {
               </TableRow>))}</TableBody></Table>
         ) : <p className="text-sm text-muted-foreground">No Received headers.</p>}</CardContent></Card>
       <Details label={`Raw headers (${p.headers.length})`}>
-        <pre className="max-h-[480px] overflow-auto rounded-lg border bg-muted/30 p-3 text-[11px] leading-relaxed">{p.headers.map((h) => `${h.name}: ${h.value}`).join('\n')}</pre>
+        <pre className="max-h-[480px] overflow-auto rounded-lg border bg-muted/30 p-3 text-xs leading-relaxed">{p.headers.map((h) => `${h.name}: ${h.value}`).join('\n')}</pre>
       </Details>
       </div>
       </Details>
@@ -398,7 +398,7 @@ function WhyLinked({ inv }: { inv: Investigation }) {
             <div className="mb-1.5">Linked to <Link className="font-medium hover:text-primary" to={`/investigations/${other}?tab=campaign`}>{subjects[other] ?? other}</Link>. Both emails have:</div>
             <ul className="space-y-1">{[...l.evidence].sort((x, y) => order[x.strength] - order[y.strength]).map((e, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-[10px] uppercase', STRENGTH_STYLE[e.strength])}>{e.strength}</span>
+                <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-xs uppercase', STRENGTH_STYLE[e.strength])}>{e.strength}</span>
                 <span className="min-w-0 break-words">{reason(e, names)}</span>
               </li>))}</ul>
           </div>)
@@ -460,7 +460,7 @@ function ContentTab({ inv }: { inv: Investigation }) {
   const p = inv.parsed!
   const [view, setView] = useState<'text' | 'html'>(p.body_html_safe ? 'html' : 'text')
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`
-  const doc = `<!doctype html><html><head>${csp}<style>body{font:14px system-ui;color:#e2e8f0;background:#111827;margin:16px}</style></head><body>${p.body_html_safe}</body></html>`
+  const doc = `<!doctype html><html><head>${csp}<style>body{font:16px Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:16px}</style></head><body>${p.body_html_safe}</body></html>`
   return (
     <div className="space-y-4">
       <Card size="sm"><CardHeader><CardTitle>{p.subject || '(no subject)'}</CardTitle>

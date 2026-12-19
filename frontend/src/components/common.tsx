@@ -28,7 +28,7 @@ export function Logo({ compact = false, size = 'md' }: { compact?: boolean; size
       {!compact && (
         <div className="leading-tight">
           <Wordmark className={size === 'lg' ? 'text-3xl' : 'text-[17px]'} />
-          <div className={cn('text-muted-foreground', size === 'lg' ? 'mt-1 text-sm' : 'text-[10px]')}>Trace the Origin. Expose the Threat.</div>
+          <div className={cn('text-muted-foreground', size === 'lg' ? 'mt-1 text-sm' : 'text-xs')}>Trace the Origin. Expose the Threat.</div>
         </div>
       )}
     </div>
@@ -57,13 +57,13 @@ export function AuthResult({ result, label }: { result?: string; label?: string 
 export function StatusTag({ status }: { status: string }) {
   const tone = status === 'ok' ? 'text-risk-safe border-risk-safe/30' : status === 'error' ? 'text-risk-critical border-risk-critical/30'
     : 'text-muted-foreground border-border'
-  return <span className={cn('rounded border px-1.5 py-px text-[11px]', tone)}>{STATUS_TEXT[status] ?? status}</span>
+  return <span className={cn('rounded border px-1.5 py-px text-xs', tone)}>{STATUS_TEXT[status] ?? status}</span>
 }
 
 export function DemoBadge() {
   return (
     <span title="Synthetic demonstration data — not real evidence"
-      className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-amber-300">
+      className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-100 px-1.5 py-px text-xs font-medium text-amber-800">
       <FlaskConical className="size-3" />Demo
     </span>
   )

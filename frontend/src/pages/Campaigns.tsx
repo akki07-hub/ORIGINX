@@ -34,10 +34,10 @@ function CampaignCard({ id }: { id: string }) {
           <div className="mb-2 text-sm font-medium">What they have in common</div>
           <ul className="space-y-1.5">{c.shared_indicators.map((e, i) => (
             <li key={i} className="flex items-start gap-2 text-sm">
-              <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-[10px] uppercase', STRENGTH[e.strength])}>{e.strength}</span>
+              <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-xs uppercase', STRENGTH[e.strength])}>{e.strength}</span>
               <span className="min-w-0 break-words text-muted-foreground">{e.detail}</span>
             </li>))}</ul>
-          {c.is_demo && <p className="mt-3 text-xs text-amber-300">These links come from synthetic demo emails.</p>}
+          {c.is_demo && <p className="mt-3 text-xs text-amber-800">These links come from synthetic demo emails.</p>}
         </div>
       </CardContent>
     </Card>

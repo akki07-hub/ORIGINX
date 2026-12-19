@@ -60,7 +60,7 @@ export default function AppShell() {
           <button onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
           <Logo compact />
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
+        <main className="w-full px-4 py-6 md:px-8 md:py-8"><Outlet /></main>
       </div>
     </div>
   )

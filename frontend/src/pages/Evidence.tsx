@@ -43,8 +43,8 @@ export default function EvidencePage() {
               <TableBody>{list.data.items.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="max-w-64"><Link to={`/investigations/${s.id}?tab=evidence`} className="block truncate text-sm hover:text-primary">{s.subject || '(no subject)'}</Link>
-                    <div className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground">{s.is_demo && <DemoBadge />}{s.id}</div></TableCell>
-                  <TableCell className="font-mono text-[11px]" title={s.sha256}>{s.sha256.slice(0, 24)}…</TableCell>
+                    <div className="flex items-center gap-1 font-mono text-xs text-muted-foreground">{s.is_demo && <DemoBadge />}{s.id}</div></TableCell>
+                  <TableCell className="font-mono text-xs" title={s.sha256}>{s.sha256.slice(0, 24)}…</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{fmtDate(s.created_at)}</TableCell>
                   <TableCell className="text-right">
                     {checks[s.id] && <span className={`mr-2 text-xs ${checks[s.id] === 'match' ? 'text-risk-safe' : 'text-risk-critical'}`}>{checks[s.id]}</span>}
@@ -63,7 +63,7 @@ export default function EvidencePage() {
             <div className="max-h-[560px] overflow-auto">{audit.data?.entries.map((e) => (
               <div key={e.seq} className="border-b py-1.5 text-xs last:border-0">
                 <div className="flex justify-between"><span><span className="font-mono text-muted-foreground">#{e.seq}</span> {e.action}</span><span className="text-muted-foreground">{fmtDate(e.ts)}</span></div>
-                <div className="truncate font-mono text-[10px] text-muted-foreground">{e.investigation_id ?? ''} {e.hash.slice(0, 16)}…</div>
+                <div className="truncate font-mono text-xs text-muted-foreground">{e.investigation_id ?? ''} {e.hash.slice(0, 16)}…</div>
               </div>))}</div>
           </CardContent></Card>
       </div>

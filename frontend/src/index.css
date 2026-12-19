@@ -48,84 +48,68 @@
 }
 
 
-/* ORIGINX "trail" palette: void ink, ion cyan, plasma violet, flare for threats. One dark theme. */
+/* ORIGINX light theme: white page, black text, accents dark enough to read on white. */
 :root {
-  --void: #060814;
-  --hull: #0c1124;
-  --ion: #38e1ff;
-  --plasma: #8b5cf6;
-  --flare: #ff4d8d;
-  --signal: #e6ecff;
+  --void: #ffffff;
+  --hull: #f4f7fb;
+  --ion: #0369a1;
+  --plasma: #6d28d9;
+  --flare: #e11d48;
+  --signal: #000000;
   --display: Arial, Helvetica, sans-serif;
 
   --radius: 0.75rem;
   --background: var(--void);
   --foreground: var(--signal);
-  --card: color-mix(in oklab, var(--hull) 82%, transparent);
+  --card: #ffffff;
   --card-foreground: var(--signal);
-  --popover: #10162e;
+  --popover: #ffffff;
   --popover-foreground: var(--signal);
   --primary: var(--ion);
-  --primary-foreground: #04121a;
-  --secondary: #161d3a;
-  --secondary-foreground: var(--signal);
-  --muted: #141a33;
-  --muted-foreground: #8f9bc4;
-  --accent: #18204a;
-  --accent-foreground: var(--signal);
-  --destructive: var(--flare);
-  --border: rgb(120 150 255 / 12%);
-  --input: rgb(120 150 255 / 16%);
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f1f5f9;
+  --muted-foreground: #374151;
+  --accent: #e0f2fe;
+  --accent-foreground: #000000;
+  --destructive: #dc2626;
+  --border: #d1d5db;
+  --input: #cbd5e1;
   --ring: var(--ion);
   --chart-1: var(--ion);
   --chart-2: var(--plasma);
-  --chart-3: #34d399;
-  --chart-4: #fbbf24;
+  --chart-3: #059669;
+  --chart-4: #d97706;
   --chart-5: var(--flare);
-  --sidebar: #070a1a;
-  --sidebar-foreground: #c9d3f5;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #111827;
   --sidebar-primary: var(--ion);
-  --sidebar-primary-foreground: #04121a;
-  --sidebar-accent: rgb(56 225 255 / 8%);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgb(120 150 255 / 10%);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0f2fe;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e5e7eb;
   --sidebar-ring: var(--ion);
-  --risk-safe: #34d399;
-  --risk-low: #a3e635;
-  --risk-medium: #fbbf24;
-  --risk-high: #fb923c;
-  --risk-critical: var(--flare);
-  color-scheme: dark;
+  --risk-safe: #047857;
+  --risk-low: #4d7c0f;
+  --risk-medium: #b45309;
+  --risk-high: #c2410c;
+  --risk-critical: #be123c;
+  color-scheme: light;
 }
-.dark { color-scheme: dark; }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { @apply font-sans; }
-  body {
-    @apply text-foreground antialiased;
-    background:
-      radial-gradient(1200px 600px at 85% -10%, rgb(139 92 246 / 16%), transparent 60%),
-      radial-gradient(900px 500px at 10% 0%, rgb(56 225 255 / 10%), transparent 60%),
-      var(--void);
-    background-attachment: fixed;
-  }
-  /* faint scan grid behind everything */
-  body::before {
-    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background-image: linear-gradient(rgb(56 225 255 / 4%) 1px, transparent 1px),
-                      linear-gradient(90deg, rgb(56 225 255 / 4%) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
-  }
-  h1, h2, [data-slot=card-title] { font-family: var(--display); letter-spacing: 0.01em; }
+  /* larger base size: every rem-based size in the app scales with it */
+  html { @apply font-sans; font-size: 18px; }
+  body { @apply bg-background text-foreground antialiased; }
+  h1, h2, [data-slot=card-title] { font-family: var(--display); }
 }
 
-/* Glass panels: every card gets the same quiet treatment, so the hero stays the one loud thing. */
-[data-slot=card] { backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%); }
+[data-slot=card] { box-shadow: 0 1px 3px rgb(15 23 42 / 8%); }
 
 .font-mono, code { font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
-.leaflet-container { background: #0a0f22; font: inherit; }
+.leaflet-container { background: #eef2f7; font: inherit; }
 
 /* ---------- motion ---------- */
 @keyframes ox-scan { 0% { transform: translateY(-8%); opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { transform: translateY(108%); opacity: 0 } }

@@ -26,7 +26,7 @@ export default function Reports() {
                 <TableCell className="font-mono text-xs">{r.id}<div className="text-muted-foreground">{fmtBytes(r.size)}</div></TableCell>
                 <TableCell className="max-w-64"><Link className="block truncate hover:text-primary" to={`/investigations/${r.investigation_id}`}>{r.subject || r.investigation_id}</Link></TableCell>
                 <TableCell><RiskBadge level={r.risk_level} /></TableCell>
-                <TableCell className="font-mono text-[11px]" title={r.sha256}>{r.sha256.slice(0, 20)}…</TableCell>
+                <TableCell className="font-mono text-xs" title={r.sha256}>{r.sha256.slice(0, 20)}…</TableCell>
                 <TableCell className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</TableCell>
                 <TableCell className="text-right"><Button size="sm" variant="outline" onClick={() => downloadReport(r.id).catch((e) => toast.error(e.message))}><FileDown />Download</Button></TableCell>
               </TableRow>))}</TableBody></Table>
