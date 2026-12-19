@@ -1,19 +1,18 @@
-import { Link } from 'react-router'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertOctagon, Briefcase, Fish, MailCheck, MailWarning, Network, ScanLine, ShieldAlert } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Reveal, TraceScene } from '@/components/Motion'
-import { DemoBadge, Empty, ErrorBox, LinkButton, Loading, RiskBadge } from '@/components/common'
+import { Empty, ErrorBox, LinkButton, Loading } from '@/components/common'
+import Inbox from '@/components/Inbox'
 import { useApi } from '@/lib/api'
-import { RISK_HEX, fmtDate } from '@/lib/format'
-import type { RiskLevel, Summary } from '@/lib/types'
+import { RISK_HEX } from '@/lib/format'
+import type { RiskLevel } from '@/lib/types'
 
 type Dash = {
   totals: Record<'analysed' | 'safe' | 'suspicious' | 'high_risk' | 'phishing' | 'bec' | 'campaigns' | 'failed', number>
   distribution: { level: RiskLevel; count: number }[]
   categories: { category: string; count: number }[]
   activity: { date: string; total: number; threats: number }[]
-  recent: Summary[]; alerts: Summary[]
 }
 // Validated (dataviz validate_palette.js, dark surface): total = cyan, threats = orange.
 const SERIES = { total: '#0ea5c4', threats: '#e8692a' }
@@ -32,20 +31,6 @@ function Stat({ label, value, icon: Icon, tone }: { label: string; value: number
         <Icon className={`size-4 ${tone ?? 'text-muted-foreground'}`} />
       </CardContent>
     </Card>
-  )
-}
-
-export function InvestigationRow({ s }: { s: Summary }) {
-  return (
-    <Link to={`/investigations/${s.id}`} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-accent/60">
-      <RiskBadge level={s.risk_level} score={s.risk_score} className="w-24 justify-center" />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm">{s.subject || <span className="text-muted-foreground">(no subject)</span>}</div>
-        <div className="truncate text-xs text-muted-foreground">{s.from?.address ?? (s.content_only ? 'Pasted content' : 'unknown sender')} · {s.category ?? s.status}</div>
-      </div>
-      {s.is_demo && <DemoBadge />}
-      <div className="hidden text-xs text-muted-foreground sm:block">{fmtDate(s.created_at)}</div>
-    </Link>
   )
 }
 
@@ -95,6 +80,9 @@ export default function Dashboard() {
         </Empty>
       ) : (
         <div className="space-y-6">
+          <Inbox counts={{ all: t.analysed,
+            threats: data.distribution.filter((d) => ['Medium', 'High', 'Critical'].includes(d.level)).reduce((n, d) => n + d.count, 0),
+            safe: data.distribution.find((d) => d.level === 'Safe')?.count ?? 0 }} />
           <Reveal className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
             <Stat label="Emails analysed" value={t.analysed} icon={ScanLine} />
             <Stat label="Safe" value={t.safe} icon={MailCheck} tone="text-risk-safe" />
@@ -141,19 +129,6 @@ export default function Dashboard() {
             </Card>
           </Reveal>
 
-          <Reveal className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle>Recent threat alerts</CardTitle></CardHeader>
-              <CardContent>
-                {data.alerts.length ? data.alerts.map((s) => <InvestigationRow key={s.id} s={s} />)
-                  : <p className="py-6 text-center text-sm text-muted-foreground">No High or Critical emails. Nice.</p>}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader><CardTitle>Recent investigations</CardTitle></CardHeader>
-              <CardContent>{data.recent.map((s) => <InvestigationRow key={s.id} s={s} />)}</CardContent>
-            </Card>
-          </Reveal>
           {data.categories.length > 0 && (
             <Card>
               <CardHeader><CardTitle>Threat categories (non-safe emails)</CardTitle></CardHeader>

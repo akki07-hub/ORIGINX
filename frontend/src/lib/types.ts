@@ -5,6 +5,7 @@ export type Address = { name: string; address: string; domain: string }
 
 export type Summary = {
   id: string; created_at: string; status: 'processing' | 'completed' | 'failed'; source: string; is_demo: boolean
+  email_date?: string | null; snippet?: string; attachments?: string[]
   risk_score: number | null; risk_level: RiskLevel | null; category: string | null; campaign_id: string | null
   subject: string; from: Address | null; content_only: boolean; sha256: string
   auth: { spf?: string; dkim?: string; dmarc?: string }; ai_status?: StageStatus

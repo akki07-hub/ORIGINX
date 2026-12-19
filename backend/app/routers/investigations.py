@@ -16,13 +16,18 @@ router = APIRouter(prefix="/api/investigations", tags=["investigations"])
 SUMMARY = {"_id": 1, "created_at": 1, "status": 1, "source": 1, "is_demo": 1, "risk_score": 1, "risk_level": 1,
            "category": 1, "campaign_id": 1, "filename": 1, "parsed.subject": 1, "parsed.from": 1,
            "parsed.content_only": 1, "evidence.sha256": 1, "authentication.spf.result": 1,
-           "authentication.dkim.result": 1, "authentication.dmarc.result": 1, "ai.status": 1}
+           "authentication.dkim.result": 1, "authentication.dmarc.result": 1, "ai.status": 1,
+           "parsed.date_iso": 1, "parsed.attachments.filename": 1,
+           # inbox-style preview line, cut in the database so list views never ship whole bodies
+           "snippet": {"$substrCP": [{"$ifNull": ["$parsed.body_text", ""]}, 0, 240]}}
 
 
 def summary(doc: dict) -> dict:
     p = doc.get("parsed", {})
     auth = doc.get("authentication", {})
     return {"id": doc["_id"], "created_at": doc["created_at"], "status": doc["status"], "source": doc["source"],
+            "email_date": p.get("date_iso"), "snippet": " ".join((doc.get("snippet") or "").split())[:180],
+            "attachments": [a.get("filename", "") for a in p.get("attachments", [])][:3],
             "is_demo": doc.get("is_demo", False), "risk_score": doc.get("risk_score"),
             "risk_level": doc.get("risk_level"), "category": doc.get("category"),
             "campaign_id": doc.get("campaign_id"), "subject": p.get("subject", ""), "from": p.get("from"),
@@ -73,8 +78,12 @@ async def list_investigations(q: str = Query("", max_length=200), risk_level: st
     filt = owned(user)
     if q:
         rx = {"$regex": re.escape(q), "$options": "i"}
-        filt["$or"] = [{"parsed.subject": rx}, {"parsed.from.address": rx}, {"_id": rx}, {"evidence.sha256": rx}]
-    for key, val in (("risk_level", risk_level), ("source", source), ("campaign_id", campaign_id)):
+        filt["$or"] = [{"parsed.subject": rx}, {"parsed.from.address": rx}, {"parsed.from.name": rx}, {"_id": rx},
+                       {"evidence.sha256": rx}]
+    if risk_level:  # one level, or several separated by commas: "Medium,High,Critical"
+        levels = [lv for lv in risk_level.split(",") if lv]
+        filt["risk_level"] = levels[0] if len(levels) == 1 else {"$in": levels}
+    for key, val in (("source", source), ("campaign_id", campaign_id)):
         if val:
             filt[key] = val
     total = await db.investigations.count_documents(filt)

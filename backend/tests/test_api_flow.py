@@ -92,6 +92,18 @@ def test_demo_load_creates_both_campaigns_and_reset_clears(client):
     assert client.get("/api/campaigns").json() == []
 
 
+def test_inbox_listing_snippet_attachments_and_multi_level_filter(client):
+    make_user(client, "inbox@example.com")
+    client.post("/api/demo/load")
+    threats = client.get("/api/investigations?risk_level=Medium,High,Critical&limit=50").json()
+    assert threats["total"] >= 1 and all(i["risk_level"] in ("Medium", "High", "Critical") for i in threats["items"])
+    everything = client.get("/api/investigations?limit=50").json()["items"]
+    invoice = next(i for i in everything if i["subject"].startswith("Overdue invoice"))
+    assert invoice["attachments"] == ["INV-4471.pdf.html"]
+    assert invoice["snippet"].startswith("Dear customer") and len(invoice["snippet"]) <= 180
+    assert invoice["email_date"].startswith("2026-12-15")
+
+
 def test_upload_validation(client):
     make_user(client, "val@example.com")
     r = client.post("/api/investigations/upload", files={"file": ("x.exe", b"MZ", "application/octet-stream")})
