@@ -4,6 +4,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import logging
 import re
 import secrets
 from datetime import timedelta
@@ -23,6 +24,7 @@ from app.services import netguard
 from app.services.pipeline import run_investigation
 
 router = APIRouter(prefix="/api/integrations", tags=["integrations"])
+log = logging.getLogger("originx.integrations")
 MSG_ID = re.compile(r"^[A-Za-z0-9_\-=]{1,512}$")
 GRAPH = "https://graph.microsoft.com/v1.0"
 GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -106,9 +108,12 @@ async def callback(provider: str, state: str = Query(""), code: str = Query(""),
         r = await netguard.request("POST", cfg["token"], data={
             "client_id": cfg["id"](), "client_secret": cfg["secret"](), "code": code, "code_verifier": st["verifier"],
             "redirect_uri": _redirect_uri(provider), "grant_type": "authorization_code"})
-    except Exception:
+    except Exception as e:
+        log.warning("%s token exchange failed: %s", provider, type(e).__name__)  # type only: may contain tokens
         return _back(mailbox_error="token exchange failed")
     if r.status_code != 200:
+        log.warning("%s token exchange rejected: HTTP %s %s", provider, r.status_code,
+                    (r.json().get("error") if "json" in r.headers.get("content-type", "") else ""))
         return _back(mailbox_error="token exchange was rejected")
     tokens = r.json()
     tokens["obtained_at"] = now().timestamp()

@@ -43,6 +43,11 @@ def test_oauth_state_pkce_and_encrypted_tokens(client, monkeypatch):
     assert client.delete("/api/integrations/gmail").json()["deleted"] == 1
 
 
+def test_netguard_verifies_tls_with_os_trust_store():
+    import ssl
+    assert netguard.TLS.verify_mode == ssl.CERT_REQUIRED and netguard.TLS.check_hostname
+
+
 def test_netguard_blocks_non_allowlisted_hosts():
     import asyncio
     import pytest
