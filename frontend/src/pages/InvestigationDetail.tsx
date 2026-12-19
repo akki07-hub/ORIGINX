@@ -10,7 +10,7 @@ import { AuthResult, DemoBadge, Empty, ErrorBox, KV, Loading, RiskBadge, StatusT
 import GraphView from '@/components/GraphView'
 import OriginMap from '@/components/OriginMap'
 import { api, downloadReport, useApi } from '@/lib/api'
-import { AUTH_TEXT, RISK_CLASS, SOURCE_TEXT, fmtBytes, fmtDate } from '@/lib/format'
+import { AUTH_TEXT, RISK_CLASS, SOURCE_TEXT, TONE_CLASS, fmtBytes, fmtDate } from '@/lib/format'
 import type { AuthCheck, GraphEl, Investigation, Lookup } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -50,14 +50,86 @@ function AuthCard({ title, plain, check }: { title: string; plain: string; check
   )
 }
 
+type Origin = NonNullable<Investigation['origin']>
+const isGeo = (l: Lookup) => l.source.endsWith('(local database)') || l.source === 'Geolocation database'
+
+function geoLine(lookups: Lookup[]): string | null {
+  const g = lookups.find((l) => isGeo(l) && l.status === 'ok')
+  if (!g) return null
+  const r = g.result as Record<string, string | number | null>
+  const org = r.as_org ? `${r.as_org}${r.asn ? ` (AS${r.asn})` : ''}` : null
+  return [[r.city, r.country].filter(Boolean).join(', '), org].filter(Boolean).join(' · ') || null
+}
+
+function allReputation(o: Origin) {
+  const rows = [...o.ips.map((e) => [e.ip, e.lookups] as const), ...o.domains.map((e) => [e.domain, e.lookups] as const),
+    ...o.urls.map((e) => [e.url, e.lookups] as const)]
+  return rows.flatMap(([indicator, ls]) => ls.filter((l) => !isGeo(l)).map((l) => ({ indicator, l })))
+}
+
+const lookupCount = (o: Origin) => [...o.ips, ...o.domains, ...o.urls].reduce((n, e) => n + e.lookups.length, 0)
+
+// Plain-language verdict for one reputation lookup.
+function verdict(l: Lookup): { text: string; tone: keyof typeof TONE_CLASS } {
+  const r = l.result as Record<string, number | undefined>
+  if (l.status === 'not_found') return { text: "Not in VirusTotal's dataset (never seen before)", tone: 'neutral' }
+  if (l.status === 'error') return { text: l.note, tone: 'warn' }
+  if (l.source === 'VirusTotal') {
+    const bad = (r.malicious ?? 0) + (r.suspicious ?? 0)
+    const total = bad + (r.harmless ?? 0) + (r.undetected ?? 0)
+    return bad ? { text: `Flagged by ${r.malicious ?? 0} malicious and ${r.suspicious ?? 0} suspicious of ${total} engines`, tone: 'bad' }
+      : { text: `Clean: none of ${total} engines flag it`, tone: 'good' }
+  }
+  if (l.source === 'AbuseIPDB') {
+    const c = r.abuseConfidenceScore ?? 0
+    return { text: `Abuse confidence ${c}% · ${r.totalReports ?? 0} reports in 90 days`, tone: c >= 75 ? 'bad' : c >= 25 ? 'warn' : 'good' }
+  }
+  return { text: l.note, tone: 'neutral' }
+}
+
+function ReputationCard({ o }: { o: Origin }) {
+  const rep = allReputation(o)
+  const providers = [...new Set(rep.map((x) => x.l.source))]
+  const results = rep.filter((x) => ['ok', 'not_found', 'error'].includes(x.l.status))
+  const providerLine = (p: string) => {
+    const ls = rep.filter((x) => x.l.source === p).map((x) => x.l)
+    if (ls.every((l) => l.status === 'not_configured')) return { text: 'not configured. Add its API key in backend/.env', tone: 'neutral' as const }
+    const done = ls.filter((l) => l.status !== 'skipped' && l.status !== 'not_configured').length
+    const skipped = ls.filter((l) => l.status === 'skipped').length
+    return { text: `${done} checked${skipped ? `, ${skipped} skipped (free-tier rate limit)` : ''}`, tone: 'good' as const }
+  }
+  return (
+    <Card size="sm"><CardHeader><CardTitle>Reputation</CardTitle>
+      <CardDescription>Live threat-intelligence results for the sending IP, domains and links.</CardDescription></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {providers.length > 0 && (
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs">{providers.map((p) => {
+            const s = providerLine(p)
+            return <span key={p}><span className="font-medium">{p}</span>: <span className={TONE_CLASS[s.tone]}>{s.text}</span></span>
+          })}</div>
+        )}
+        {results.length ? (
+          <div className="divide-y rounded-lg border">{results.map(({ indicator, l }, i) => {
+            const v = verdict(l)
+            return (
+              <div key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2">
+                <span className="min-w-0 max-w-full truncate font-mono text-xs" title={indicator}>{indicator}</span>
+                <span className={cn('text-xs', TONE_CLASS[v.tone])}>{l.source}: {v.text}</span>
+              </div>)
+          })}</div>
+        ) : <p className="text-muted-foreground">No reputation results yet{providers.length ? ': the providers above are not configured.' : '.'}</p>}
+      </CardContent></Card>
+  )
+}
+
 function LookupRow({ indicator, l }: { indicator: string; l: Lookup }) {
   const r = Object.entries(l.result).filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && !v.length))
   return (
     <TableRow>
-      <TableCell className="max-w-56 break-all font-mono text-xs">{indicator}</TableCell>
-      <TableCell className="text-xs">{l.source}</TableCell>
+      <TableCell className="max-w-[14rem] truncate font-mono text-xs" title={indicator}>{indicator}</TableCell>
+      <TableCell className="whitespace-normal text-xs">{l.source}</TableCell>
       <TableCell><StatusTag status={l.status} />{l.cached && <span className="ml-1 text-[10px] text-muted-foreground">cached</span>}</TableCell>
-      <TableCell className="text-xs">
+      <TableCell className="min-w-[14rem] whitespace-normal break-words text-xs">
         {r.length ? r.map(([k, v]) => <span key={k} className="mr-2 inline-block"><span className="text-muted-foreground">{k}:</span> {String(v)}</span>) : l.note}
       </TableCell>
       <TableCell className="text-xs text-muted-foreground">{fmtDate(l.looked_up_at)}</TableCell>
@@ -206,22 +278,23 @@ function OriginTab({ inv }: { inv: Investigation }) {
           <div key={ip.ip} className="rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2"><span className="font-mono">{ip.ip}</span>
               <span className={cn('rounded px-1.5 text-xs', ip.role === 'handoff' ? 'bg-primary/15 text-primary' : 'bg-risk-medium/15 text-risk-medium')}>{ip.role === 'handoff' ? 'sending server' : 'candidate origin'}</span>
-              <span className="text-xs text-muted-foreground">{ip.classification}</span>
-              {ip.shared_infrastructure && <span className="text-xs text-muted-foreground">· shared provider infrastructure ({ip.provider})</span>}</div>
+              {geoLine(ip.lookups) && <span className="text-sm">{geoLine(ip.lookups)}</span>}
+              {ip.shared_infrastructure && <span className="text-xs text-muted-foreground">· shared provider infrastructure</span>}</div>
             <div className="mt-1 text-xs text-muted-foreground">{ip.basis}{ip.note ? ` · ${ip.note}` : ''}</div>
           </div>))}</CardContent></Card>
-      <Card size="sm"><CardHeader><CardTitle>Reputation & intelligence lookups</CardTitle>
-        <CardDescription>Each row shows its source and when it was checked. "Not configured" means no API key, so nothing was looked up.</CardDescription></CardHeader>
-        <CardContent>
+      <ReputationCard o={o} />
+      <Details label={`Show all ${lookupCount(o)} lookups (technical)`}>
+        <Card size="sm"><CardContent>
           <Table><TableHeader><TableRow><TableHead>Indicator</TableHead><TableHead>Source</TableHead><TableHead>Status</TableHead><TableHead>Result</TableHead><TableHead>Checked</TableHead></TableRow></TableHeader>
             <TableBody>
               {o.ips.flatMap((e) => e.lookups.map((l, i) => <LookupRow key={`${e.ip}${i}`} indicator={e.ip} l={l} />))}
               {o.domains.flatMap((e) => e.lookups.map((l, i) => <LookupRow key={`${e.domain}${i}`} indicator={e.domain} l={l} />))}
               {o.urls.flatMap((e) => e.lookups.map((l, i) => <LookupRow key={`${e.url}${i}`} indicator={e.url} l={l} />))}
               {[...o.domains.filter((d) => d.note).map((d) => [d.domain, d.note]), ...o.ips.filter((d) => d.note).map((d) => [d.ip, d.note])].map(([k, n]) => (
-                <TableRow key={`n-${k}`}><TableCell className="font-mono text-xs">{k}</TableCell><TableCell className="text-xs">—</TableCell><TableCell><StatusTag status="skipped" /></TableCell><TableCell className="text-xs" colSpan={2}>{n}</TableCell></TableRow>))}
+                <TableRow key={`n-${k}`}><TableCell className="max-w-[14rem] truncate font-mono text-xs" title={k}>{k}</TableCell><TableCell className="text-xs">—</TableCell><TableCell><StatusTag status="skipped" /></TableCell><TableCell className="whitespace-normal text-xs" colSpan={2}>{n}</TableCell></TableRow>))}
             </TableBody></Table>
         </CardContent></Card>
+      </Details>
     </div>
   )
 }
