@@ -9,7 +9,7 @@ import type { Status } from '@/lib/types'
 
 const NAMES: Record<string, string> = {
   ai: 'AI analysis (Claude)', virustotal: 'VirusTotal', abuseipdb: 'AbuseIPDB', geoip: 'Geolocation',
-  gmail: 'Gmail integration', outlook: 'Outlook integration', dns: 'DNS verification',
+  gmail: 'Gmail integration', dns: 'DNS verification',
 }
 
 export default function SettingsPage() {
@@ -47,7 +47,7 @@ export default function SettingsPage() {
               <Button variant="outline" onClick={() => demo('reset')} disabled={busy !== null}>{busy === 'reset' ? <Loader2 className="animate-spin" /> : <RotateCcw />}Reset demo data</Button>
             </CardContent></Card>
           <Card><CardHeader><CardTitle>Mailbox connections</CardTitle>
-            <CardDescription>Connect or disconnect Gmail and Outlook (read-only) from the Email Scanner.</CardDescription></CardHeader>
+            <CardDescription>Connect or disconnect Gmail (read-only) from the Email Scanner.</CardDescription></CardHeader>
             <CardContent><LinkButton variant="outline" to="/scanner?tab=mailbox">Manage mailboxes</LinkButton></CardContent></Card>
         </div>
       </div>

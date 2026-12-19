@@ -36,5 +36,5 @@ export const STATUS_TEXT: Record<string, string> = {
   not_found: 'No record', unavailable: 'Unavailable',
 }
 export const SOURCE_TEXT: Record<string, string> = {
-  upload: 'Upload', paste: 'Pasted', gmail: 'Gmail', outlook: 'Outlook', demo: 'Demo',
+  upload: 'Upload', paste: 'Pasted', gmail: 'Gmail', demo: 'Demo',
 }

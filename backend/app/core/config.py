@@ -30,9 +30,6 @@ class Settings(BaseSettings):
     token_encryption_key: str = ""  # Fernet key for OAuth tokens
     google_client_id: str = ""
     google_client_secret: str = ""
-    microsoft_client_id: str = ""
-    microsoft_client_secret: str = ""
-    microsoft_tenant: str = "common"
 
 
 settings = Settings()

@@ -1,4 +1,4 @@
-"""Gmail + Microsoft Graph, read-only. Server-side OAuth (state + PKCE), Fernet-encrypted tokens.
+"""Gmail, read-only. Server-side OAuth (state + PKCE), Fernet-encrypted tokens.
 ORIGINX only lists messages and downloads the raw MIME of messages the user selects."""
 import asyncio
 import base64
@@ -26,13 +26,7 @@ from app.services.pipeline import run_investigation
 router = APIRouter(prefix="/api/integrations", tags=["integrations"])
 log = logging.getLogger("originx.integrations")
 MSG_ID = re.compile(r"^[A-Za-z0-9_\-=]{1,512}$")
-GRAPH = "https://graph.microsoft.com/v1.0"
 GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me"
-
-
-def _ms(path: str) -> str:
-    return f"https://login.microsoftonline.com/{settings.microsoft_tenant}/oauth2/v2.0/{path}"
-
 
 PROVIDERS = {
     "gmail": {"label": "Gmail", "auth": "https://accounts.google.com/o/oauth2/v2/auth",
@@ -40,19 +34,13 @@ PROVIDERS = {
               "scope": "https://www.googleapis.com/auth/gmail.readonly",
               "id": lambda: settings.google_client_id, "secret": lambda: settings.google_client_secret,
               "extra": {"access_type": "offline", "prompt": "consent"}},
-    "outlook": {"label": "Outlook", "auth": None, "token": None, "scope": "offline_access Mail.Read User.Read",
-                "id": lambda: settings.microsoft_client_id, "secret": lambda: settings.microsoft_client_secret,
-                "extra": {"response_mode": "query"}},
 }
 
 
 def _cfg(provider: str) -> dict:
     if provider not in PROVIDERS:
         raise HTTPException(404, "Unknown provider")
-    p = dict(PROVIDERS[provider])
-    if provider == "outlook":
-        p["auth"], p["token"] = _ms("authorize"), _ms("token")
-    return p
+    return PROVIDERS[provider]
 
 
 def _configured(provider: str) -> bool:
@@ -117,7 +105,7 @@ async def callback(provider: str, state: str = Query(""), code: str = Query(""),
         return _back(mailbox_error="token exchange was rejected")
     tokens = r.json()
     tokens["obtained_at"] = now().timestamp()
-    account = await _account(provider, tokens["access_token"])
+    account = await _account(tokens["access_token"])
     await db.email_connections.update_one(
         {"owner_id": user["_id"], "provider": provider},
         {"$set": {"token_ciphertext": _fernet().encrypt(json.dumps(tokens).encode()).decode(),
@@ -126,14 +114,13 @@ async def callback(provider: str, state: str = Query(""), code: str = Query(""),
     return _back(connected=provider)
 
 
-async def _account(provider: str, token: str) -> str:
-    url = f"{GMAIL}/profile" if provider == "gmail" else f"{GRAPH}/me?$select=mail,userPrincipalName"
+async def _account(token: str) -> str:
     try:
-        r = await netguard.request("GET", url, headers={"Authorization": f"Bearer {token}"})
+        r = await netguard.request("GET", f"{GMAIL}/profile", headers={"Authorization": f"Bearer {token}"})
         d = r.json() if r.status_code == 200 else {}
     except Exception:
         d = {}
-    return d.get("emailAddress") or d.get("mail") or d.get("userPrincipalName") or "connected account"
+    return d.get("emailAddress") or "connected account"
 
 
 @router.delete("/{provider}")
@@ -182,26 +169,16 @@ async def messages(provider: str, q: str = Query("", max_length=200), user: dict
                    db: AsyncDatabase = Depends(get_db)):
     _cfg(provider)
     token = await _token(db, user, provider)
-    if provider == "gmail":
-        ids = (await _get(f"{GMAIL}/messages", token, params={"maxResults": 20, "q": q})).json().get("messages", [])
+    ids = (await _get(f"{GMAIL}/messages", token, params={"maxResults": 20, "q": q})).json().get("messages", [])
 
-        async def meta(mid):
-            d = (await _get(f"{GMAIL}/messages/{quote(mid)}", token, params=[
-                ("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject"),
-                ("metadataHeaders", "Date")])).json()
-            h = {x["name"].lower(): x["value"] for x in d.get("payload", {}).get("headers", [])}
-            return {"id": d["id"], "from": h.get("from", ""), "subject": h.get("subject", ""), "date": h.get("date", ""),
-                    "snippet": d.get("snippet", "")[:160]}
-        return await asyncio.gather(*(meta(m["id"]) for m in ids))
-    params = {"$top": 20, "$select": "id,subject,from,receivedDateTime,bodyPreview"}
-    if q:
-        params["$search"] = f'"{q.replace(chr(34), "")}"'
-    else:
-        params["$orderby"] = "receivedDateTime desc"
-    items = (await _get(f"{GRAPH}/me/messages", token, params=params)).json().get("value", [])
-    return [{"id": m["id"], "subject": m.get("subject") or "", "date": m.get("receivedDateTime", ""),
-             "from": (m.get("from") or {}).get("emailAddress", {}).get("address", ""),
-             "snippet": (m.get("bodyPreview") or "")[:160]} for m in items]
+    async def meta(mid):
+        d = (await _get(f"{GMAIL}/messages/{quote(mid)}", token, params=[
+            ("format", "metadata"), ("metadataHeaders", "From"), ("metadataHeaders", "Subject"),
+            ("metadataHeaders", "Date")])).json()
+        h = {x["name"].lower(): x["value"] for x in d.get("payload", {}).get("headers", [])}
+        return {"id": d["id"], "from": h.get("from", ""), "subject": h.get("subject", ""), "date": h.get("date", ""),
+                "snippet": d.get("snippet", "")[:160]}
+    return await asyncio.gather(*(meta(m["id"]) for m in ids))
 
 
 @router.post("/{provider}/messages/{message_id}/analyze", status_code=201)
@@ -211,11 +188,8 @@ async def analyze(provider: str, message_id: str, user: dict = Depends(current_u
         raise HTTPException(400, "Invalid message id")
     investigation_limiter.check(user["_id"])
     token = await _token(db, user, provider)
-    if provider == "gmail":
-        raw_b64 = (await _get(f"{GMAIL}/messages/{quote(message_id)}", token, params={"format": "raw"})).json()["raw"]
-        raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
-    else:
-        raw = (await _get(f"{GRAPH}/me/messages/{quote(message_id)}/$value", token)).content
+    raw_b64 = (await _get(f"{GMAIL}/messages/{quote(message_id)}", token, params={"format": "raw"})).json()["raw"]
+    raw = base64.urlsafe_b64decode(raw_b64 + "=" * (-len(raw_b64) % 4))
     if len(raw) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(413, f"Message larger than {settings.max_upload_mb} MB")
     inv_id = await run_investigation(db, user, raw=raw, source=provider, source_ref=message_id)

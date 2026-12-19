@@ -152,7 +152,5 @@ async def status(user: dict = Depends(current_user)):
         "geoip": s(bool(settings.geoip_city_db), "Local .mmdb database (DB-IP Lite or MaxMind GeoLite2)"),
         "gmail": s(bool(settings.google_client_id and settings.google_client_secret and settings.token_encryption_key),
                    "Gmail API, read-only scope"),
-        "outlook": s(bool(settings.microsoft_client_id and settings.microsoft_client_secret
-                          and settings.token_encryption_key), "Microsoft Graph, Mail.Read"),
         "dns": s(True, "System DNS resolver for SPF/DKIM/DMARC"),
     }

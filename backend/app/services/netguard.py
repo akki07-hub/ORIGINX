@@ -12,7 +12,6 @@ import truststore
 ALLOWED_HOSTS = {
     "www.virustotal.com", "api.abuseipdb.com",
     "oauth2.googleapis.com", "gmail.googleapis.com", "accounts.google.com",
-    "login.microsoftonline.com", "graph.microsoft.com",
 }
 MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)

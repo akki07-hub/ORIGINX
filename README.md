@@ -3,7 +3,7 @@
 **Trace the Origin. Expose the Threat.**
 
 ORIGINX is an email threat-intelligence and digital-forensics platform. Submit an email (upload the original `.eml`,
-paste content, or pick one from Gmail / Outlook) and ORIGINX:
+paste content, or pick one from a connected Gmail inbox) and ORIGINX:
 
 1. preserves the original bytes and records their SHA-256,
 2. **independently verifies** SPF, DKIM and DMARC (DNS + cryptographic checks, not copied from headers),
@@ -28,7 +28,7 @@ backend/    FastAPI + Pydantic + async PyMongo
   app/services   parser · evidence · header_forensics · authentication (SPF/DKIM/DMARC) · origin (GeoLite2,
                  AbuseIPDB, VirusTotal) · ai (Claude) · scoring · correlation · report_pdf · netguard · pipeline
   app/routers    auth · investigations · insights (dashboard, campaigns, graph, map, audit) · reports ·
-                 integrations (Gmail, Microsoft Graph) · demo
+                 integrations (Gmail) · demo
   scripts/       setup_db.py (validators, indexes, least-privilege role; idempotent)
   demo_emails/   7 synthetic .eml files (RFC 2606 domains, RFC 5737 IPs)
   storage/       evidence, attachments and reports on disk, named by SHA-256 (git-ignored)
@@ -97,7 +97,7 @@ audit-chain tamper detection, OAuth state/PKCE and encrypted token storage, and 
 | `VIRUSTOTAL_API_KEY`, `VIRUSTOTAL_MAX_LOOKUPS` | IP / domain / URL reputation (lookup only, URLs are **never submitted**) |
 | `ABUSEIPDB_API_KEY` | Sending-IP abuse reputation |
 | `GEOIP_CITY_DB`, `GEOIP_ASN_DB` | Geolocation & ASN via local `.mmdb` files (DB-IP Lite or MaxMind GeoLite2) |
-| `TOKEN_ENCRYPTION_KEY` + Google / Microsoft client IDs | Gmail and Outlook integration |
+| `TOKEN_ENCRYPTION_KEY` + Google client ID/secret | Gmail integration |
 
 Results are cached for 24 h in `intel_cache` to respect free-tier rate limits.
 
@@ -126,13 +126,7 @@ infrastructure, not the attacker.
 4. Put the client ID/secret and a `TOKEN_ENCRYPTION_KEY` in `backend/.env`, restart the backend.
 
 `gmail.readonly` is a *restricted* scope: outside test users, Google requires app verification.
-
-### Outlook (Microsoft Graph)
-
-1. Entra ID → App registrations → New (accounts in any organisation + personal accounts).
-2. Redirect URI (Web): `http://localhost:5173/api/integrations/outlook/callback`.
-3. API permissions (delegated): `Mail.Read`, `User.Read`, `offline_access`. Create a client secret.
-4. Set `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` (and `MICROSOFT_TENANT` if single-tenant).
+Outlook mail can still be investigated by saving it as `.eml` (File → Save As) and uploading it.
 
 ORIGINX only lists messages and downloads the raw MIME of messages you click **Analyse** on. It never sends, moves,
 deletes or modifies mail, and it does no background scanning.

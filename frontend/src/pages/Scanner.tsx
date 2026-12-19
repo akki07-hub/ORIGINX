@@ -98,7 +98,7 @@ function PasteTab({ onDone }: { onDone: (s: Summary) => void }) {
   )
 }
 
-type Conn = { provider: 'gmail' | 'outlook'; label: string; configured: boolean; connected: boolean; account?: string; connected_at?: string }
+type Conn = { provider: 'gmail'; label: string; configured: boolean; connected: boolean; account?: string; connected_at?: string }
 type Msg = { id: string; from: string; subject: string; date: string; snippet: string }
 
 function MailboxPanel({ conn, onChange, onDone }: { conn: Conn; onChange: () => void; onDone: (s: Summary) => void }) {
@@ -179,7 +179,7 @@ export default function Scanner() {
   }
   useEffect(() => {
     const c = params.get('connected'); const e = params.get('mailbox_error')
-    if (c) toast.success(`${c === 'gmail' ? 'Gmail' : 'Outlook'} connected (read-only)`)
+    if (c) toast.success('Gmail connected (read-only)')
     if (e) toast.error(`Mailbox connection failed: ${e}`)
   }, [params])
 
@@ -190,14 +190,14 @@ export default function Scanner() {
         <TabsList>
           <TabsTrigger value="upload">Upload .eml</TabsTrigger>
           <TabsTrigger value="paste">Paste content</TabsTrigger>
-          <TabsTrigger value="mailbox">Gmail / Outlook</TabsTrigger>
+          <TabsTrigger value="mailbox">Gmail</TabsTrigger>
         </TabsList>
         <Card className="mt-2"><CardContent>
           <TabsContent value="upload"><UploadTab onDone={done} /></TabsContent>
           <TabsContent value="paste"><PasteTab onDone={done} /></TabsContent>
           <TabsContent value="mailbox">
             {conns.error && <ErrorBox message={conns.error} />}
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid max-w-2xl gap-4">
               {conns.data?.map((c) => <MailboxPanel key={c.provider} conn={c} onChange={conns.reload} onDone={done} />)}
             </div>
           </TabsContent>

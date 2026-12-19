@@ -13,7 +13,7 @@ import spf
 from app.core.config import settings
 from app.services.domains import is_reserved_domain, org_domain
 
-TRUSTED_AUTHSERV = {"gmail": ("mx.google.com",), "outlook": ("",)}  # Microsoft omits authserv-id
+TRUSTED_AUTHSERV = {"gmail": ("mx.google.com",)}
 
 
 def _resolver() -> dns.resolver.Resolver:

@@ -38,7 +38,7 @@ VALIDATORS = {
     "sessions": {"required": ["token_hash", "user_id", "expires_at"]},
     "investigations": {"required": ["_id", "owner_id", "status", "source", "created_at"],
                        "properties": {"status": {"enum": ["processing", "completed", "failed"]},
-                                      "source": {"enum": ["upload", "paste", "gmail", "outlook", "demo"]}}},
+                                      "source": {"enum": ["upload", "paste", "gmail", "demo"]}}},
     "indicators": {"required": ["owner_id", "investigation_id", "type", "value", "generic"]},
     "investigation_links": {"required": ["owner_id", "a", "b", "evidence", "strength"]},
     "campaigns": {"required": ["_id", "owner_id", "members"]},
