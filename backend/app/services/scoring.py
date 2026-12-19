@@ -20,9 +20,18 @@ def _auth_signals(auth: dict) -> list[dict]:
     out = []
     dmarc, spf, dkim = auth.get("dmarc", {}), auth.get("spf", {}), auth.get("dkim", {})
     if dmarc.get("result") == "fail":
+        # The From address is not backed by its domain. That is evidence of spoofing whatever policy the domain
+        # publishes. Forwarding and mailing lists break DMARC on genuine mail but still carry a valid signature
+        # from someone, so a signed message counts less than a completely unauthenticated one.
+        signed = any(s.get("result") == "pass" for s in dkim.get("signatures", []))
         strict = dmarc.get("policy") in ("reject", "quarantine")
-        out.append({"signal": f"DMARC fail (domain policy: {dmarc.get('policy')})", "points": 20 if strict else 12,
-                    "source": "DNS-verified DMARC evaluation", "evidence": dmarc.get("reason", "")})
+        if signed:
+            pts, what = 20, "From domain not authenticated (validly signed by another domain, e.g. forwarding)"
+        else:
+            pts, what = (40 if strict else 35), "Sender address is spoofed: nothing authenticates the From domain"
+        out.append({"signal": f"DMARC fail: {what}", "points": pts,
+                    "source": "DNS-verified DMARC evaluation",
+                    "evidence": f"{dmarc.get('reason', '')} (domain policy: {dmarc.get('policy')})"})
     if spf.get("result") == "fail":
         out.append({"signal": "SPF fail: sending server not authorised", "points": 10,
                     "source": "DNS-verified SPF", "evidence": spf.get("reason", "")})

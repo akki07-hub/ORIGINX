@@ -166,7 +166,8 @@ Points from independent signals, capped at 100. Unknown or unverifiable results 
 
 | Signal | Points |
 |---|---|
-| DMARC fail (policy reject/quarantine / none) | 20 / 12 |
+| DMARC fail, spoofed (no valid signature at all): domain policy reject/quarantine / other | 40 / 35 |
+| DMARC fail but validly signed by another domain (forwarding, mailing lists) | 20 |
 | SPF fail / softfail · DKIM signature invalid | 10 / 5 · 10 |
 | No SPF, DKIM or DMARC at all | 8 |
 | Reply-To on another domain · lookalike sender domain · brand display-name impersonation | 12 · 20 · 15 |

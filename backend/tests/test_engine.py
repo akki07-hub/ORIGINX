@@ -98,6 +98,22 @@ def test_ai_alone_caps_at_medium_and_corroboration_raises():
     assert both["score"] == 57 and both["risk_level"] == "High"
 
 
+def _dmarc_fail(policy, dkim_sigs):
+    return {"authentication": {"spf": {"result": "none"}, "dkim": {"result": "none", "signatures": dkim_sigs},
+                               "dmarc": {"result": "fail", "policy": policy, "reason": "r"}}}
+
+
+def test_spoofed_sender_is_at_least_medium_even_with_lenient_policy():
+    s = compute_score(_dmarc_fail("none", []))
+    assert s["score"] == 35 and s["risk_level"] == "Medium"
+    assert compute_score(_dmarc_fail("reject", []))["score"] == 40
+
+
+def test_dmarc_fail_on_forwarded_signed_mail_counts_less():
+    s = compute_score(_dmarc_fail("none", [{"result": "pass", "domain": "lists.example.org"}]))
+    assert s["score"] == 20 and s["risk_level"] == "Low"
+
+
 def test_unknown_auth_adds_no_points():
     s = compute_score({"authentication": {"spf": {"result": "unknown"}, "dkim": {"result": "unverifiable"},
                                           "dmarc": {"result": "unknown"}}})
