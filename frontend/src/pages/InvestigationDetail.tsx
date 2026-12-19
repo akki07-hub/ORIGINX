@@ -11,7 +11,7 @@ import GraphView from '@/components/GraphView'
 import OriginMap from '@/components/OriginMap'
 import { api, downloadReport, useApi } from '@/lib/api'
 import { AUTH_TEXT, RISK_CLASS, SOURCE_TEXT, TONE_CLASS, fmtBytes, fmtDate } from '@/lib/format'
-import type { AuthCheck, GraphEl, Investigation, Lookup } from '@/lib/types'
+import type { AuthCheck, Campaign, Evidence, GraphEl, Investigation, Lookup } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const SEV = { high: 'text-risk-critical', medium: 'text-risk-medium', low: 'text-risk-low', info: 'text-muted-foreground' }
@@ -299,16 +299,79 @@ function OriginTab({ inv }: { inv: Investigation }) {
   )
 }
 
+const STRENGTH_STYLE = { strong: 'border-risk-critical/40 text-risk-critical', moderate: 'border-risk-medium/40 text-risk-medium',
+  weak: 'border-border text-muted-foreground' }
+
+// One shared indicator, said the way a person would say it.
+function reason(e: Evidence, attachmentNames: Record<string, string>): string {
+  switch (e.type) {
+    case 'sha256': return `the same attachment file${attachmentNames[e.value] ? ` (${attachmentNames[e.value]})` : ''}`
+    case 'url': return `the same link: ${e.value}`
+    case 'domain': return `the same domain: ${e.value}`
+    case 'ip': return `the same sending server: ${e.value}`
+    case 'content': return `almost the same wording (${e.value} identical phrases)`
+    case 'sender': return `the same sender address: ${e.value}`
+    case 'display_name': return `the same sender name: "${e.value}"`
+    case 'sender_local': return `the same sender username: ${e.value}`
+    default: return e.detail
+  }
+}
+
+function WhyLinked({ inv }: { inv: Investigation }) {
+  const { data: c } = useApi<Campaign>(inv.campaign_id ? `/api/campaigns/${inv.campaign_id}` : null)
+  if (!inv.campaign_id) {
+    return (
+      <Card size="sm"><CardContent className="text-sm">
+        <div className="font-medium">Not part of any campaign</div>
+        <p className="mt-1 text-muted-foreground">None of your other investigations shares enough with this email. A link needs one strong match
+          (same attachment or same exact link) or two moderate ones (same domain, sending server or wording).</p>
+      </CardContent></Card>
+    )
+  }
+  if (!c) return <Loading />
+  const names = Object.fromEntries((inv.parsed?.attachments ?? []).map((a) => [a.sha256, a.filename]))
+  const subjects = Object.fromEntries((c.member_details ?? []).map((m) => [m.id, m.subject || m.id]))
+  const mine = (c.links ?? []).filter((l) => l.a === inv.id || l.b === inv.id)
+  const order = { strong: 0, moderate: 1, weak: 2 }
+  return (
+    <Card size="sm"><CardContent className="space-y-3 text-sm">
+      <div>
+        <div className="font-medium">Part of <Link className="text-primary hover:underline" to={`/campaigns?id=${c.id}`}>{c.id}</Link>
+          {c.is_demo && <span className="ml-2"><DemoBadge /></span>}</div>
+        <p className="text-muted-foreground">{c.members.length} emails in this campaign, {c.confidence.toLowerCase()} confidence. Here is why this email belongs to it:</p>
+      </div>
+      {mine.map((l) => {
+        const other = l.a === inv.id ? l.b : l.a
+        return (
+          <div key={other} className="rounded-lg border p-3">
+            <div className="mb-1.5">Linked to <Link className="font-medium hover:text-primary" to={`/investigations/${other}?tab=campaign`}>{subjects[other] ?? other}</Link>. Both emails have:</div>
+            <ul className="space-y-1">{[...l.evidence].sort((x, y) => order[x.strength] - order[y.strength]).map((e, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-[10px] uppercase', STRENGTH_STYLE[e.strength])}>{e.strength}</span>
+                <span className="min-w-0 break-words">{reason(e, names)}</span>
+              </li>))}</ul>
+          </div>)
+      })}
+      <p className="text-xs text-muted-foreground">Rule: one strong match, or two moderate ones, links two emails. Weak matches only support a link.
+        Big shared services (Google, Microsoft, Gmail…) never count.</p>
+    </CardContent></Card>
+  )
+}
+
 function CampaignTab({ inv }: { inv: Investigation }) {
   const g = useApi<{ nodes: GraphEl[]; edges: GraphEl[] }>(`/api/graph?investigation_id=${inv.id}`)
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{inv.campaign_id
-        ? <>This email belongs to <Link className="text-primary hover:underline" to={`/campaigns?id=${inv.campaign_id}`}>{inv.campaign_id}</Link>. The links below show the evidence.</>
-        : 'Not attributed to a campaign. No other investigation shares enough evidence (one strong link, or two moderate ones). Shared provider infrastructure is ignored.'}</p>
+    <div className="space-y-4">
+      <WhyLinked inv={inv} />
       {g.error && <ErrorBox message={g.error} />}
-      {g.data && (g.data.nodes.length > 1 ? <GraphView nodes={g.data.nodes} edges={g.data.edges} height={440} />
-        : <Empty title="No related indicators yet">As more emails are investigated, shared IPs, domains, URLs and attachment hashes appear here.</Empty>)}
+      {g.data && g.data.nodes.length > 1 && (
+        <div className="space-y-2">
+          <div className="text-sm font-medium">Evidence map</div>
+          <p className="text-xs text-muted-foreground">Each email is a rounded square. A shape joined to two emails is something they both contain.
+            The dashed lines go to the campaign they belong to. Click anything for details.</p>
+          <GraphView nodes={g.data.nodes} edges={g.data.edges} height={420} />
+        </div>
+      )}
     </div>
   )
 }

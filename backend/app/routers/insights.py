@@ -93,7 +93,7 @@ async def graph(investigation_id: str | None = None, user: dict = Depends(curren
         nodes.append({"data": {"id": iid, "type": "email", "label": (s["subject"] or iid)[:40], "risk_level":
                                s["risk_level"], "risk_score": s["risk_score"], "is_demo": s["is_demo"]}})
     for (t, v), members in inds.items():
-        if len(members) < 2 and not (investigation_id and investigation_id in members):
+        if len(members) < 2:  # only indicators that two emails share are evidence of a link
             continue
         nid = f"{t}:{v}"
         nodes.append({"data": {"id": nid, "type": t, "label": v if len(v) < 40 else v[:37] + "…", "value": v,
