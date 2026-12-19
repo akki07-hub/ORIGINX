@@ -76,8 +76,9 @@ def build_report(inv: dict, campaign: dict | None, generated_by: str, generated_
     s.append(Paragraph("2. Threat score and classification", H1))
     lvl = inv.get("risk_level") or "—"
     s.append(Paragraph(f'<font size="20" color="{RISK.get(lvl, "#334155")}"><b>{inv.get("risk_score", "—")}/100 '
-                       f'{escape(lvl)}</b></font> &nbsp; {escape(inv.get("category") or "")}', BODY))
-    s.append(Spacer(1, 4))
+                       f'{escape(lvl)}</b></font> &nbsp; {escape(inv.get("category") or "")}',
+                       ParagraphStyle("score", parent=BODY, leading=26)))
+    s.append(Spacer(1, 6))
     rows = [["Signal", "Points", "Source"]] + [[b["signal"], str(b["points"]), b["source"]] for b in score.get("breakdown", [])]
     s.append(table(rows if len(rows) > 1 else rows + [["No risk signals detected", "0", "—"]],
                    [W - 70 * mm, 15 * mm, 55 * mm]))

@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.db import ensure_schema, make_client
 from app.core.security import CSRF_HEADER, CSRF_VALUE
-from app.routers import auth, demo, insights, investigations, reports
+from app.routers import auth, demo, insights, integrations, investigations, reports
 
 log = logging.getLogger("originx")
 
@@ -54,5 +54,5 @@ async def health(request: Request):
     return {"status": "ok"}
 
 
-for r in (auth, investigations, insights, reports, demo):
+for r in (auth, investigations, insights, reports, demo, integrations):
     app.include_router(r.router)

@@ -59,7 +59,8 @@ def extract_indicators(parsed: dict, received: dict | None, origin: dict) -> lis
         dom = u["domain"]
         generic = is_generic_domain(dom) or org_domain(dom) in SHORTENERS
         add("url", u["url"].split("#")[0], generic or not dom, "link")
-        add("domain", org_domain(dom), generic, "link_domain")
+        if classify_ip(dom.strip("[]")) == "invalid":  # an IP-literal host is not a domain
+            add("domain", org_domain(dom), generic, "link_domain")
     for a in parsed.get("attachments", []):
         if a["size"] > 0:
             add("sha256", a["sha256"], False, "attachment")
@@ -167,8 +168,10 @@ async def rebuild_campaigns(db, owner_id: str) -> None:
                 shared.setdefault((e["type"], e["value"]), {**e, "seen_in_links": 0})["seen_in_links"] += 1
         top = sorted(shared.values(), key=lambda e: ({"strong": 0, "moderate": 1, "weak": 2}[e["strength"]],
                                                     -e["seen_in_links"]))
-        label = next((e["value"] for e in top if e["type"] in ("domain", "url", "ip", "sha256")), member_ids[0])
-        doc = {"owner_id": owner_id, "name": f"Campaign around {label[:60]}", "members": member_ids,
+        name = next((f"Campaign around {e['value'][:60]}" for t in ("domain", "url", "ip") for e in top if e["type"] == t),
+                    next((f"Shared-attachment campaign ({e['value'][:12]}…)" for e in top if e["type"] == "sha256"),
+                         f"Related emails ({member_ids[0]})"))
+        doc = {"owner_id": owner_id, "name": name, "members": member_ids,
                "links": [{"a": l["a"], "b": l["b"], "strength": l["strength"], "evidence": l["evidence"]}
                          for l in mlinks],
                "shared_indicators": top[:30], "confidence": "Strong" if any(l["strength"] == "Strong" for l in mlinks)

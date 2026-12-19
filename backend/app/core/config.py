@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     mongo_db: str = "originx"
     storage_dir: Path = BACKEND_DIR / "storage"
     frontend_origin: str = "http://localhost:5173"
-    public_base_url: str = "http://localhost:8000"  # used for OAuth redirect URIs
+    public_base_url: str = "http://localhost:5173"  # browser-facing origin; OAuth redirect URIs are built from it
     cookie_secure: bool = False
     session_hours: int = 12
     allow_registration: bool = True
