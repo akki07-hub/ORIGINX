@@ -4,6 +4,7 @@ services:
     name: originx
     runtime: docker
     plan: free
+    region: singapore     # closest Render region to India; keep the Atlas cluster in AWS Singapore (ap-southeast-1) too
     healthCheckPath: /api/health
     envVars:
       - key: MONGO_URI          # MongoDB Atlas connection string (database user with readWrite on "originx")
