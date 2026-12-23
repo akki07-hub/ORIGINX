@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { Activity, FileSearch, FileText, Fingerprint, Globe2, LayoutDashboard, LogOut, Menu, Network, ScanLine, Settings, ShieldAlert, X } from 'lucide-react'
+import { FileSearch, FileText, Fingerprint, Globe2, LayoutDashboard, LogOut, Menu, Network, ScanLine, Settings, ShieldAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/common'
 import { useAuth } from '@/lib/auth'
@@ -24,7 +24,7 @@ export default function AppShell() {
   const [open, setOpen] = useState(false)
 
   const sidebar = (
-    <aside className="flex h-full w-60 flex-col border-r border-sidebar-border bg-sidebar">
+    <aside className="flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar">
       <div className="flex h-16 items-center justify-between px-4">
         <Logo />
         <button className="md:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
@@ -32,16 +32,16 @@ export default function AppShell() {
       <nav className="flex-1 space-y-0.5 px-2 py-2">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
-            className={({ isActive }) => cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              isActive && 'bg-gradient-to-r from-ion/15 to-transparent font-medium text-sidebar-accent-foreground shadow-[inset_2px_0_0_var(--ion)] [&_svg]:text-ion [&_svg]:drop-shadow-[0_0_6px_var(--ion)]')}>
+            className={({ isActive }) => cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent',
+              isActive && 'bg-sidebar-accent font-bold text-primary')}>
             <Icon className="size-4" />{label}
           </NavLink>
         ))}
       </nav>
       <div className="border-t border-sidebar-border p-3">
-        <div className="mb-2 flex items-center gap-2 px-1 text-xs text-muted-foreground">
-          <Activity className="size-3.5 text-risk-safe" />
-          <span className="truncate">{user?.email}</span>
+        <div className="mb-2 px-1 text-xs">
+          {user?.name && <div className="truncate font-bold">{user.name}</div>}
+          <div className="truncate text-muted-foreground">{user?.email}</div>
         </div>
         <Button variant="ghost" size="sm" className="w-full justify-start"
           onClick={async () => { await logout(); navigate('/login') }}>
@@ -54,9 +54,9 @@ export default function AppShell() {
   return (
     <div className="flex min-h-svh">
       <div className="sticky top-0 hidden h-svh md:block">{sidebar}</div>
-      {open && <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setOpen(false)}><div className="h-full w-60" onClick={(e) => e.stopPropagation()}>{sidebar}</div></div>}
+      {open && <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setOpen(false)}><div className="h-full w-64" onClick={(e) => e.stopPropagation()}>{sidebar}</div></div>}
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background px-4 md:hidden">
           <button onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="size-5" /></button>
           <Logo compact />
         </header>

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ErrorBox, Logo } from '@/components/common'
-import { TraceScene } from '@/components/Motion'
 import { useAuth } from '@/lib/auth'
 
 export default function Login() {
@@ -37,26 +36,24 @@ export default function Login() {
 
   return (
     <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden border-r bg-sidebar p-12 lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--primary)_1px,transparent_1px),linear-gradient(90deg,var(--primary)_1px,transparent_1px)] [background-size:44px_44px]" />
+      <div className="hidden border-r bg-sidebar p-12 lg:flex lg:flex-col lg:justify-between">
         <Logo size="lg" />
-        <TraceScene className="relative mx-auto max-w-lg" />
-        <div className="relative max-w-md space-y-5">
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight">Every email leaves a trail.<br /><span className="text-primary">ORIGINX follows it.</span></h2>
-          <ul className="space-y-2.5 text-sm text-muted-foreground">
+        <div className="max-w-md space-y-5">
+          <h2 className="text-2xl font-bold leading-snug">Find out who really sent a suspicious email, and prove it.</h2>
+          <ul className="list-disc space-y-2.5 pl-5 text-sm text-muted-foreground">
             <li>Independent SPF, DKIM and DMARC verification. Not copied from headers.</li>
             <li>Origin tracing through the Received chain, with trust levels for every hop.</li>
             <li>Campaign correlation backed by evidence you can inspect.</li>
             <li>Tamper-evident evidence and forensic PDF reports.</li>
           </ul>
         </div>
-        <p className="relative text-xs text-muted-foreground">Email content is treated as untrusted data at every step.</p>
+        <p className="text-xs text-muted-foreground">Email content is treated as untrusted data at every step.</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
           <div className="lg:hidden"><Logo /></div>
           <div>
-            <h1 className="text-xl font-semibold">{mode === 'login' ? 'Sign in to your workspace' : 'Create an analyst account'}</h1>
+            <h1 className="text-2xl font-bold">{mode === 'login' ? 'Sign in to your workspace' : 'Create an analyst account'}</h1>
             <p className="mt-1 text-sm text-muted-foreground">Investigations are private to your account.</p>
           </div>
           {error && <ErrorBox message={error} />}

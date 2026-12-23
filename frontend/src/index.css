@@ -48,47 +48,43 @@
 }
 
 
-/* ORIGINX light theme: white page, black text, accents dark enough to read on white. */
+/* ORIGINX: a quiet console. White paper, black ink, navy from the logo for actions; colour otherwise means risk. */
 :root {
-  --void: #ffffff;
-  --hull: #f4f7fb;
-  --ion: #0369a1;
-  --plasma: #6d28d9;
-  --flare: #e11d48;
-  --signal: #000000;
-  --display: Arial, Helvetica, sans-serif;
+  --ion: #17436b;          /* navy, the logo's envelope */
+  --brand-x: #d9622b;      /* the logo's orange X: wordmark only */
+  --flare: #be123c;
+  --radius: 0.3rem;
 
-  --radius: 0.75rem;
-  --background: var(--void);
-  --foreground: var(--signal);
+  --background: #ffffff;
+  --foreground: #000000;
   --card: #ffffff;
-  --card-foreground: var(--signal);
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: var(--signal);
+  --popover-foreground: #000000;
   --primary: var(--ion);
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0a0a0a;
-  --muted: #f1f5f9;
-  --muted-foreground: #374151;
-  --accent: #e0f2fe;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #000000;
+  --muted: #f5f6f8;
+  --muted-foreground: #4b5059;
+  --accent: #eef2f6;
   --accent-foreground: #000000;
-  --destructive: #dc2626;
-  --border: #d1d5db;
-  --input: #cbd5e1;
+  --destructive: #b91c1c;
+  --border: #dadce0;
+  --input: #c4c8cf;
   --ring: var(--ion);
-  --chart-1: var(--ion);
-  --chart-2: var(--plasma);
-  --chart-3: #059669;
-  --chart-4: #d97706;
-  --chart-5: var(--flare);
-  --sidebar: #f8fafc;
-  --sidebar-foreground: #111827;
+  --chart-1: #1f5f99;
+  --chart-2: #d9622b;
+  --chart-3: #047857;
+  --chart-4: #b45309;
+  --chart-5: #be123c;
+  --sidebar: #f7f8fa;
+  --sidebar-foreground: #111111;
   --sidebar-primary: var(--ion);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e0f2fe;
+  --sidebar-accent: #e7edf4;
   --sidebar-accent-foreground: #000000;
-  --sidebar-border: #e5e7eb;
+  --sidebar-border: #dadce0;
   --sidebar-ring: var(--ion);
   --risk-safe: #047857;
   --risk-low: #4d7c0f;
@@ -103,45 +99,26 @@
   /* larger base size: every rem-based size in the app scales with it */
   html { @apply font-sans; font-size: 18px; }
   body { @apply bg-background text-foreground antialiased; }
-  h1, h2, [data-slot=card-title] { font-family: var(--display); }
 }
 
-[data-slot=card] { box-shadow: 0 1px 3px rgb(15 23 42 / 8%); }
+/* Panels are ruled, not floating: one hairline border, no shadow. */
+[data-slot=card] { box-shadow: none; border: 1px solid var(--border); }
+[data-slot=card-title] { font-weight: 700; }
 
-.font-mono, code { font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
-.leaflet-container { background: #eef2f7; font: inherit; }
-
-/* ---------- motion ---------- */
-@keyframes ox-scan { 0% { transform: translateY(-8%); opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { transform: translateY(108%); opacity: 0 } }
-@keyframes ox-trace { to { stroke-dashoffset: 0 } }
-@keyframes ox-pop { 0% { transform: scale(0); opacity: 0 } 70% { transform: scale(1.25) } 100% { transform: scale(1); opacity: 1 } }
-@keyframes ox-ping { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(3.2); opacity: 0 } }
-@keyframes ox-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-@keyframes ox-sweep { 0% { transform: translate(-18px, 6px) rotate(-8deg) } 50% { transform: translate(18px, -4px) rotate(8deg) } 100% { transform: translate(-18px, 6px) rotate(-8deg) } }
-@keyframes ox-line { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
-@keyframes ox-sheen { from { background-position: 200% 0 } to { background-position: -200% 0 } }
-
-.ox-reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
-.ox-reveal[data-shown] { opacity: 1; transform: none; }
-.ox-sheen {
-  background: linear-gradient(100deg, var(--signal) 40%, var(--ion) 50%, var(--plasma) 56%, var(--signal) 66%);
-  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: ox-sheen 3.2s ease-out 0.4s 1 both;
-}
+.font-mono, code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+.leaflet-container { background: #eef1f4; font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-  .ox-reveal { opacity: 1; transform: none; }
 }
 
 @theme inline {
-  --font-display: var(--display);
   --color-risk-safe: var(--risk-safe);
   --color-risk-low: var(--risk-low);
   --color-risk-medium: var(--risk-medium);
   --color-risk-high: var(--risk-high);
   --color-risk-critical: var(--risk-critical);
   --color-ion: var(--ion);
-  --color-plasma: var(--plasma);
   --color-flare: var(--flare);
+  --color-brand-x: var(--brand-x);
 }

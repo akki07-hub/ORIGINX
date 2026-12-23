@@ -73,7 +73,7 @@ export default function Investigations({ mode }: { mode: 'threats' | 'headers' }
                           {s.subject || '(no subject)'}
                         </Link>
                         <div className="flex items-center gap-2 truncate text-xs text-muted-foreground">
-                          {s.is_demo && <DemoBadge />}{s.from?.address ?? (s.content_only ? 'Pasted content' : 'unknown')} · <span className="font-mono">{s.id}</span>
+                          {s.is_demo && <DemoBadge />}{s.from?.address ?? (s.content_only ? 'Pasted content' : 'unknown')}<span className="ml-2 font-mono">{s.id}</span>
                         </div>
                       </TableCell>
                       {mode === 'threats' ? (

@@ -1,8 +1,7 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertOctagon, Briefcase, Fish, MailCheck, MailWarning, Network, ScanLine, ShieldAlert } from 'lucide-react'
+import { ScanLine, ShieldAlert } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Reveal, TraceScene } from '@/components/Motion'
-import { Empty, ErrorBox, LinkButton, Loading } from '@/components/common'
+import { Empty, ErrorBox, LinkButton, Loading, PageHeader } from '@/components/common'
 import Inbox from '@/components/Inbox'
 import { useApi } from '@/lib/api'
 import { RISK_HEX } from '@/lib/format'
@@ -14,48 +13,24 @@ type Dash = {
   categories: { category: string; count: number }[]
   activity: { date: string; total: number; threats: number }[]
 }
-// Validated (dataviz validate_palette.js, dark surface): total = cyan, threats = orange.
-const SERIES = { total: '#0ea5c4', threats: '#e8692a' }
-const AXIS = { stroke: 'var(--muted-foreground)', fontSize: 11, tickLine: false, axisLine: false }
-const TIP = { contentStyle: { background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 },
-  labelStyle: { color: 'var(--foreground)' }, itemStyle: { color: 'var(--foreground)' }, cursor: { fill: 'oklch(1 0 0 / 4%)' } }
+// Validated (dataviz validate_palette.js, light surface): total = navy, threats = orange.
+const SERIES = { total: '#1f5f99', threats: '#d9622b' }
+const AXIS = { stroke: 'var(--muted-foreground)', fontSize: 12, tickLine: false, axisLine: false }
+const TIP = { contentStyle: { background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 4, fontSize: 13 },
+  labelStyle: { color: 'var(--foreground)' }, itemStyle: { color: 'var(--foreground)' }, cursor: { fill: 'rgb(0 0 0 / 4%)' } }
 
-function Stat({ label, value, icon: Icon, tone }: { label: string; value: number; icon: typeof ScanLine; tone?: string }) {
+// One ruled strip of counts: a table of figures, not a wall of icon cards.
+function Totals({ t }: { t: Dash['totals'] }) {
+  const cells: [string, number][] = [['Analysed', t.analysed], ['Safe', t.safe], ['Suspicious', t.suspicious], ['High risk', t.high_risk],
+    ['Phishing', t.phishing], ['BEC fraud', t.bec], ['Campaigns', t.campaigns], ['Failed', t.failed]]
   return (
-    <Card size="sm" className="gap-1">
-      <CardContent className="flex items-start justify-between">
-        <div>
-          <div className="text-xs text-muted-foreground">{label}</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-        </div>
-        <Icon className={`size-4 ${tone ?? 'text-muted-foreground'}`} />
-      </CardContent>
-    </Card>
-  )
-}
-
-function Hero({ analysed, highRisk, campaigns }: { analysed: number; highRisk: number; campaigns: number }) {
-  return (
-    <section className="relative mb-8 overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-violet-50 p-6 md:p-8">
-      <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <div className="max-w-xl">
-          <h1 className="text-3xl font-bold leading-tight text-foreground md:text-[2.6rem]">Every email leaves a trail.</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-            ORIGINX checks who really sent a message, follows it back through every server it passed, and links it to
-            the campaigns it belongs to.
-          </p>
-          <p className="mt-4 text-sm text-foreground/90">
-            {analysed === 0 ? 'Nothing investigated yet. Start with one email, or try the sample emails.'
-              : `You've investigated ${analysed} email${analysed === 1 ? '' : 's'}: ${highRisk} high-risk, across ${campaigns} campaign${campaigns === 1 ? '' : 's'}.`}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <LinkButton to="/scanner" size="lg" className="shadow-[0_0_24px_-6px_var(--ion)]"><ScanLine />Investigate an email</LinkButton>
-            <LinkButton to={analysed ? '/campaigns' : '/settings'} variant="outline" size="lg">{analysed ? 'View campaigns' : 'Try sample emails'}</LinkButton>
-          </div>
-        </div>
-        <TraceScene className="max-h-72" />
-      </div>
-    </section>
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4 xl:grid-cols-8">
+      {cells.map(([label, value]) => (
+        <div key={label} className="bg-background px-4 py-3">
+          <dt className="text-xs text-muted-foreground">{label}</dt>
+          <dd className="mt-0.5 text-2xl font-bold tabular-nums">{value}</dd>
+        </div>))}
+    </dl>
   )
 }
 
@@ -68,7 +43,11 @@ export default function Dashboard() {
 
   return (
     <>
-      <Hero analysed={t.analysed} highRisk={t.high_risk} campaigns={t.campaigns} />
+      <PageHeader title="Dashboard" subtitle="Every email you have investigated, with its risk."
+        actions={<>
+          {t.campaigns > 0 && <LinkButton to="/campaigns" variant="outline">View campaigns</LinkButton>}
+          <LinkButton to="/scanner"><ScanLine />Investigate an email</LinkButton>
+        </>} />
       {t.analysed === 0 ? (
         <Empty title="No investigations yet" icon={<ShieldAlert className="size-8" />}>
           Upload an original <code>.eml</code> file in the Email Scanner, or add the sample emails from Settings
@@ -80,23 +59,13 @@ export default function Dashboard() {
         </Empty>
       ) : (
         <div className="space-y-6">
+          <Totals t={t} />
           <Inbox counts={{ all: t.analysed,
             threats: data.distribution.filter((d) => ['Medium', 'High', 'Critical'].includes(d.level)).reduce((n, d) => n + d.count, 0),
             safe: data.distribution.find((d) => d.level === 'Safe')?.count ?? 0 }} />
-          <Reveal className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-            <Stat label="Emails analysed" value={t.analysed} icon={ScanLine} />
-            <Stat label="Safe" value={t.safe} icon={MailCheck} tone="text-risk-safe" />
-            <Stat label="Suspicious" value={t.suspicious} icon={MailWarning} tone="text-risk-medium" />
-            <Stat label="High risk" value={t.high_risk} icon={AlertOctagon} tone="text-risk-critical" />
-            <Stat label="Phishing" value={t.phishing} icon={Fish} />
-            <Stat label="BEC" value={t.bec} icon={Briefcase} />
-            <Stat label="Campaigns" value={t.campaigns} icon={Network} tone="text-primary" />
-            <Stat label="Failed analyses" value={t.failed} icon={AlertOctagon} />
-          </Reveal>
-
-          <Reveal className="grid gap-4 lg:grid-cols-5">
+          <div className="grid gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
-              <CardHeader><CardTitle>Analysis activity · last 14 days</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Analysis activity, last 14 days</CardTitle></CardHeader>
               <CardContent className="h-64">
                 <ResponsiveContainer>
                   <AreaChart data={data.activity} margin={{ left: -20, right: 8, top: 4 }}>
@@ -105,8 +74,8 @@ export default function Dashboard() {
                     <YAxis allowDecimals={false} {...AXIS} />
                     <Tooltip {...TIP} cursor={{ stroke: 'var(--muted-foreground)', strokeDasharray: 3 }} />
                     <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
-                    <Area name="All emails" dataKey="total" type="monotone" stroke={SERIES.total} strokeWidth={2} fill={SERIES.total} fillOpacity={0.12} activeDot={{ r: 4 }} />
-                    <Area name="Medium+ threats" dataKey="threats" type="monotone" stroke={SERIES.threats} strokeWidth={2} fill={SERIES.threats} fillOpacity={0.12} activeDot={{ r: 4 }} />
+                    <Area name="All emails" dataKey="total" type="monotone" stroke={SERIES.total} strokeWidth={2} fill={SERIES.total} fillOpacity={0.08} activeDot={{ r: 4 }} />
+                    <Area name="Medium+ threats" dataKey="threats" type="monotone" stroke={SERIES.threats} strokeWidth={2} fill={SERIES.threats} fillOpacity={0.08} activeDot={{ r: 4 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -120,14 +89,14 @@ export default function Dashboard() {
                     <XAxis dataKey="level" {...AXIS} />
                     <YAxis allowDecimals={false} {...AXIS} />
                     <Tooltip {...TIP} />
-                    <Bar dataKey="count" name="Emails" radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="count" name="Emails" radius={[3, 3, 0, 0]}>
                       {data.distribution.map((d) => <Cell key={d.level} fill={RISK_HEX[d.level]} />)}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
-          </Reveal>
+          </div>
 
           {data.categories.length > 0 && (
             <Card>

@@ -8,18 +8,21 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorBox, PageHeader } from '@/components/common'
-import { ScanLoader } from '@/components/Motion'
 import { api, useApi } from '@/lib/api'
 import { fmtBytes, fmtDate } from '@/lib/format'
 import type { Summary } from '@/lib/types'
 
-const STEPS = ['Preserving evidence & hashing', 'Verifying SPF / DKIM / DMARC', 'AI content analysis',
-  'Origin & reputation lookups', 'Scoring & campaign correlation']
-
+// The server runs every check in one request, so say what is running rather than fake a step-by-step timer.
 function Progress() {
-  const [i, setI] = useState(0)
-  useEffect(() => { const t = setInterval(() => setI((x) => Math.min(x + 1, STEPS.length - 1)), 1800); return () => clearInterval(t) }, [])
-  return <ScanLoader label={`${STEPS[i]}…`} />
+  return (
+    <div role="status" aria-live="polite" className="flex items-start gap-3 text-sm">
+      <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" />
+      <div>
+        <div className="font-bold">Investigating</div>
+        <div className="text-muted-foreground">Checking the sender, tracing the servers, scanning links and attachments, and scoring the risk. This usually takes under a minute.</div>
+      </div>
+    </div>
+  )
 }
 
 function UploadTab({ onDone }: { onDone: (s: Summary) => void }) {
@@ -52,10 +55,10 @@ function UploadTab({ onDone }: { onDone: (s: Summary) => void }) {
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
         onClick={() => input.current?.click()} role="button" tabIndex={0}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && input.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors ${drag ? 'border-primary bg-primary/5' : 'hover:border-primary/50'}`}>
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-6 py-12 text-center transition-colors ${drag ? 'border-primary bg-primary/5' : 'hover:border-primary/50'}`}>
         <FileUp className="size-8 text-primary" />
         <div className="font-medium">Drop an .eml file here, or click to browse</div>
-        <div className="text-xs text-muted-foreground">Original message with full headers · max 10 MB · attachments are stored inert and never opened</div>
+        <div className="text-xs text-muted-foreground">Original message with full headers, up to 10 MB. Attachments are stored inert and never opened</div>
         <input ref={input} type="file" accept=".eml,message/rfc822" hidden onChange={(e) => pick(e.target.files?.[0])} />
       </div>
       {file && (
@@ -126,7 +129,7 @@ function MailboxPanel({ conn, onChange, onDone }: { conn: Conn; onChange: () => 
         <CardTitle className="flex items-center gap-2"><Mail className="size-4" />{conn.label}</CardTitle>
         <CardDescription>
           {!conn.configured ? 'Not configured on the server. Add OAuth client credentials to backend/.env (see README).'
-            : conn.connected ? `Connected as ${conn.account} · read-only access since ${fmtDate(conn.connected_at)}`
+            : conn.connected ? `Connected as ${conn.account}, read-only, since ${fmtDate(conn.connected_at)}`
               : 'Read-only OAuth access. ORIGINX never sends, moves, deletes or modifies mail.'}
         </CardDescription>
       </CardHeader>
@@ -150,7 +153,7 @@ function MailboxPanel({ conn, onChange, onDone }: { conn: Conn; onChange: () => 
                 <div key={m.id} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm">{m.subject || '(no subject)'}</div>
-                    <div className="truncate text-xs text-muted-foreground">{m.from} · {m.date}</div>
+                    <div className="flex gap-3 truncate text-xs text-muted-foreground"><span className="truncate">{m.from}</span><span className="shrink-0">{m.date}</span></div>
                   </div>
                   <Button size="sm" variant="outline" disabled={busyId !== null} onClick={() => analyse(m.id)}>
                     {busyId === m.id ? <Loader2 className="animate-spin" /> : null}Analyse

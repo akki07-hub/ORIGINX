@@ -12,11 +12,11 @@ export function LinkButton({ to, variant = 'default', size = 'default', classNam
   return <Link to={to} className={cn(buttonVariants({ variant, size }), className)}>{children}</Link>
 }
 
-/** The ORIGINX wordmark: the X carries the logo's cyan slash. */
+/** The ORIGINX wordmark: the X is the logo's orange. */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('font-display font-bold tracking-[0.14em] text-foreground', className)} aria-label="ORIGINX">
-      ORIGIN<span className="bg-[linear-gradient(118deg,var(--signal)_52%,var(--ion)_52%)] bg-clip-text text-transparent">X</span>
+      ORIGIN<span className="text-brand-x">X</span>
     </span>
   )
 }
@@ -24,11 +24,11 @@ export function Wordmark({ className }: { className?: string }) {
 export function Logo({ compact = false, size = 'md' }: { compact?: boolean; size?: 'md' | 'lg' }) {
   return (
     <div className="flex items-center gap-2.5">
-      <img src="/logo-mark.svg" alt={compact ? 'ORIGINX' : ''} className={cn('shrink-0 drop-shadow-[0_0_10px_rgb(56_225_255/35%)]', size === 'lg' ? 'size-14' : 'size-9')} />
+      <img src="/logo-mark.svg" alt={compact ? 'ORIGINX' : ''} className={cn('shrink-0', size === 'lg' ? 'size-14' : 'size-9')} />
       {!compact && (
         <div className="leading-tight">
-          <Wordmark className={size === 'lg' ? 'text-3xl' : 'text-[17px]'} />
-          <div className={cn('text-muted-foreground', size === 'lg' ? 'mt-1 text-sm' : 'text-xs')}>Trace the Origin. Expose the Threat.</div>
+          <Wordmark className={size === 'lg' ? 'text-3xl' : 'text-lg'} />
+          {size === 'lg' && <div className="mt-1 text-sm text-muted-foreground">Trace the Origin. Expose the Threat.</div>}
         </div>
       )}
     </div>
@@ -71,9 +71,9 @@ export function DemoBadge() {
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -95,7 +95,7 @@ export function ErrorBox({ message }: { message: string }) {
 
 export function Empty({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-6 py-12 text-center">
       <div className="text-muted-foreground">{icon ?? <Inbox className="size-8" />}</div>
       <div className="font-medium">{title}</div>
       {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}

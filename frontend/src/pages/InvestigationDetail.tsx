@@ -61,7 +61,7 @@ function AuthCard({ title, full, plain, result, explain }: { title: string; full
           <Icon className={cn('size-4 shrink-0', tone === 'good' ? 'text-risk-safe' : tone === 'bad' ? 'text-risk-critical' : 'text-muted-foreground')} />
         </div>
         <p className="text-sm text-muted-foreground">{explain}</p>
-        <div className="text-xs text-muted-foreground/70">{title} · {full}</div>
+        <div className="text-xs text-muted-foreground/70">{title} ({full})</div>
       </CardContent>
     </Card>
   )
@@ -75,7 +75,7 @@ function geoLine(lookups: Lookup[]): string | null {
   if (!g) return null
   const r = g.result as Record<string, string | number | null>
   const org = r.as_org ? `${r.as_org}${r.asn ? ` (AS${r.asn})` : ''}` : null
-  return [[r.city, r.country].filter(Boolean).join(', '), org].filter(Boolean).join(' · ') || null
+  return [[r.city, r.country].filter(Boolean).join(', '), org].filter(Boolean).join(', ') || null
 }
 
 function allReputation(o: Origin) {
@@ -99,7 +99,7 @@ function verdict(l: Lookup): { text: string; tone: keyof typeof TONE_CLASS } {
   }
   if (l.source === 'AbuseIPDB') {
     const c = r.abuseConfidenceScore ?? 0
-    return { text: `Abuse confidence ${c}% · ${r.totalReports ?? 0} reports in 90 days`, tone: c >= 75 ? 'bad' : c >= 25 ? 'warn' : 'good' }
+    return { text: `Abuse confidence ${c}%, ${r.totalReports ?? 0} reports in 90 days`, tone: c >= 75 ? 'bad' : c >= 25 ? 'warn' : 'good' }
   }
   return { text: l.note, tone: 'neutral' }
 }
@@ -185,7 +185,7 @@ function Overview({ inv }: { inv: Investigation }) {
             <KV k="From">{inv.parsed?.from ? `${inv.parsed.from.name} <${inv.parsed.from.address}>` : '—'}</KV>
             <KV k="Reply-To">{inv.parsed?.reply_to.map((r) => r.address).join(', ') || '—'}</KV>
             <KV k="Date">{inv.parsed?.date || '—'}</KV>
-            <KV k="Source">{SOURCE_TEXT[inv.source] ?? inv.source}{inv.filename ? ` · ${inv.filename}` : ''}</KV>
+            <KV k="Source">{SOURCE_TEXT[inv.source] ?? inv.source}{inv.filename ? `, ${inv.filename}` : ''}</KV>
             <KV k="Campaign">{inv.campaign_id ?? 'None'}</KV>
           </div>
         </CardContent>
@@ -200,7 +200,7 @@ function Overview({ inv }: { inv: Investigation }) {
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-medium">{ai.result.primary_category}</span>
-                <span className="text-muted-foreground">content score {ai.result.threat_score}/100 · {ai.result.confidence} confidence</span>
+                <span className="text-muted-foreground">content score {ai.result.threat_score}/100, {ai.result.confidence} confidence</span>
                 {ai.result.prompt_injection_attempt && <span className="flex items-center gap-1 rounded border border-risk-critical/40 px-2 py-0.5 text-xs text-risk-critical"><AlertTriangle className="size-3" />Prompt-injection attempt in email</span>}
                 {ai.body_truncated && <span className="text-xs text-risk-medium">Body was truncated for analysis</span>}
               </div>
@@ -249,7 +249,7 @@ function HeadersTab({ inv }: { inv: Investigation }) {
   const warnings = (inv.header_findings ?? []).filter((f) => f.severity !== 'info')
   return (
     <div className="space-y-4">
-      <div className={cn('flex gap-3 rounded-xl border p-4', verdict.tone === 'good' ? 'border-risk-safe/40 bg-risk-safe/5'
+      <div className={cn('flex gap-3 rounded-md border p-4', verdict.tone === 'good' ? 'border-risk-safe/40 bg-risk-safe/5'
         : verdict.tone === 'bad' ? 'border-risk-critical/40 bg-risk-critical/5' : 'border-risk-medium/40 bg-risk-medium/5')}>
         <verdict.Icon className={cn('mt-0.5 size-5 shrink-0', TONE_CLASS[verdict.tone])} />
         <div className="space-y-1">
@@ -268,7 +268,7 @@ function HeadersTab({ inv }: { inv: Investigation }) {
         <CardContent>{warnings.length ? (
           <div className="divide-y">{warnings.map((f, i) => (
             <div key={i} className="flex gap-3 py-2 text-sm">
-              <span className={cn('w-16 shrink-0 text-xs font-medium uppercase', SEV[f.severity])}>{f.severity}</span>
+              <span className={cn('w-16 shrink-0 text-xs font-bold capitalize', SEV[f.severity])}>{f.severity}</span>
               <div><div>{f.title}</div><div className="text-xs text-muted-foreground">{f.detail}</div></div>
             </div>))}</div>
         ) : <p className="text-sm text-muted-foreground">No warning signs found in the sender details, links or attachments.</p>}</CardContent></Card>
@@ -331,7 +331,7 @@ function OriginTab({ inv }: { inv: Investigation }) {
               <span className={cn('rounded px-1.5 text-xs', ip.role === 'handoff' ? 'bg-primary/15 text-primary' : 'bg-risk-medium/15 text-risk-medium')}>{ip.role === 'handoff' ? 'sending server' : 'candidate origin'}</span>
               {geoLine(ip.lookups) && <span className="text-sm">{geoLine(ip.lookups)}</span>}
               {ip.shared_infrastructure && <span className="text-xs text-muted-foreground">· shared provider infrastructure</span>}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{ip.basis}{ip.note ? ` · ${ip.note}` : ''}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{ip.basis}{ip.note ? `. ${ip.note}` : ''}</div>
           </div>))}</CardContent></Card>
       <ReputationCard o={o} />
       <Details label={`Show all ${lookupCount(o)} lookups (technical)`}>
@@ -398,7 +398,7 @@ function WhyLinked({ inv }: { inv: Investigation }) {
             <div className="mb-1.5">Linked to <Link className="font-medium hover:text-primary" to={`/investigations/${other}?tab=campaign`}>{subjects[other] ?? other}</Link>. Both emails have:</div>
             <ul className="space-y-1">{[...l.evidence].sort((x, y) => order[x.strength] - order[y.strength]).map((e, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-xs uppercase', STRENGTH_STYLE[e.strength])}>{e.strength}</span>
+                <span className={cn('mt-px w-[4.5rem] shrink-0 rounded border px-1 text-center text-xs capitalize', STRENGTH_STYLE[e.strength])}>{e.strength}</span>
                 <span className="min-w-0 break-words">{reason(e, names)}</span>
               </li>))}</ul>
           </div>)
@@ -443,7 +443,7 @@ function EvidenceTab({ inv, reload }: { inv: Investigation; reload: () => void }
       <Card size="sm"><CardHeader><CardTitle>Attachments (stored inert, never opened)</CardTitle></CardHeader>
         <CardContent>{inv.parsed?.attachments.length ? inv.parsed.attachments.map((a) => (
           <div key={a.sha256 + a.filename} className="border-b py-2 text-xs last:border-0"><div className="font-medium">{a.filename}</div>
-            <div className="text-muted-foreground">{a.content_type} · {fmtBytes(a.size)}</div><div className="break-all font-mono">{a.sha256}</div></div>))
+            <div className="text-muted-foreground">{a.content_type}, {fmtBytes(a.size)}</div><div className="break-all font-mono">{a.sha256}</div></div>))
           : <p className="text-sm text-muted-foreground">No attachments.</p>}</CardContent></Card>
       <Card size="sm"><CardHeader><CardTitle>Investigation timeline</CardTitle></CardHeader>
         <CardContent><ol className="space-y-2 border-l pl-4">{inv.timeline.map((t, i) => (
@@ -552,14 +552,14 @@ export default function InvestigationDetail() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2 font-mono text-xs text-muted-foreground">{inv.id}{inv.is_demo && <DemoBadge />}</div>
-          <h1 className="truncate text-xl font-semibold">{inv.parsed?.subject || '(no subject)'}</h1>
-          <div className="mt-1 text-sm text-muted-foreground">{inv.parsed?.from?.address ?? (inv.parsed?.content_only ? 'Pasted content (no headers)' : 'Unknown sender')} · {fmtDate(inv.created_at)}</div>
+          <h1 className="truncate text-2xl font-bold">{inv.parsed?.subject || '(no subject)'}</h1>
+          <div className="mt-1 text-sm text-muted-foreground">{inv.parsed?.from?.address ?? (inv.parsed?.content_only ? 'Pasted content (no headers)' : 'Unknown sender')}<span className="ml-4">Investigated {fmtDate(inv.created_at)}</span></div>
         </div>
         <div className="flex items-center gap-3">
           {inv.risk_level && (
-            <div className={cn('rounded-xl border px-4 py-2 text-center', RISK_CLASS[inv.risk_level])}>
-              <div className="text-2xl font-semibold tabular-nums leading-none">{inv.risk_score}</div>
-              <div className="mt-1 text-xs font-medium">{inv.risk_level}</div>
+            <div className={cn('rounded-md border-2 px-4 py-2 text-center', RISK_CLASS[inv.risk_level])}>
+              <div className="text-2xl font-bold tabular-nums leading-none">{inv.risk_score}</div>
+              <div className="mt-1 text-xs font-bold">{inv.risk_level}</div>
             </div>
           )}
           <div className="space-y-1.5">

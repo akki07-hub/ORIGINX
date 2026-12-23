@@ -48,7 +48,7 @@ function Row({ s }: { s: Summary }) {
             {s.attachments!.map((a) => {
               const pdf = /\.pdf$/i.test(a)
               return (
-                <span key={a} className="inline-flex max-w-56 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs text-foreground/85">
+                <span key={a} className="inline-flex max-w-56 items-center gap-1.5 rounded border px-2 py-0.5 text-xs text-foreground/85">
                   {pdf ? <FileText className="size-3.5 shrink-0 text-flare" /> : <Paperclip className="size-3.5 shrink-0 text-muted-foreground" />}
                   <span className="truncate">{a}</span>
                 </span>)
@@ -79,20 +79,20 @@ export default function Inbox({ counts }: { counts: { all: number; threats: numb
   const { data, error, loading, reload } = useApi<{ total: number; items: Summary[] }>(`/api/investigations?${params}`)
 
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card backdrop-blur" aria-label="Investigated emails">
+    <section className="overflow-hidden rounded-lg border bg-card" aria-label="Investigated emails">
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <form className="flex min-w-56 flex-1 items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 focus-within:ring-2 focus-within:ring-ring/50"
+        <form className="flex min-w-56 flex-1 items-center gap-2 rounded-md border bg-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring/50"
           onSubmit={(e) => { e.preventDefault(); setOffset(0); setQuery(q) }}>
           <Search className="size-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by sender or subject" aria-label="Search investigated emails"
             className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
         </form>
-        <button onClick={reload} className="rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Refresh"><RefreshCw className="size-4" /></button>
+        <button onClick={reload} className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Refresh"><RefreshCw className="size-4" /></button>
         {data && (
           <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
             <span className="tabular-nums">{data.total ? `${offset + 1}–${Math.min(offset + PAGE, data.total)} of ${data.total}` : '0 of 0'}</span>
-            <button className="rounded-full p-1.5 hover:bg-accent disabled:opacity-30" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)} aria-label="Newer"><ChevronLeft className="size-4" /></button>
-            <button className="rounded-full p-1.5 hover:bg-accent disabled:opacity-30" disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)} aria-label="Older"><ChevronRight className="size-4" /></button>
+            <button className="rounded-md p-1.5 hover:bg-accent disabled:opacity-30" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)} aria-label="Newer"><ChevronLeft className="size-4" /></button>
+            <button className="rounded-md p-1.5 hover:bg-accent disabled:opacity-30" disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)} aria-label="Older"><ChevronRight className="size-4" /></button>
           </div>
         )}
       </div>
@@ -100,9 +100,9 @@ export default function Inbox({ counts }: { counts: { all: number; threats: numb
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); setOffset(0) }}
             className={cn('flex flex-1 items-center gap-2.5 border-b-2 px-4 py-3 text-sm transition-colors sm:flex-none sm:min-w-44',
-              tab === t.key ? 'border-ion font-medium text-ion' : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground')}>
+              tab === t.key ? 'border-primary font-bold text-primary' : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground')}>
             <t.icon className="size-4" />{t.label}
-            <span className={cn('ml-auto rounded-full px-1.5 text-xs tabular-nums sm:ml-0', tab === t.key ? 'bg-ion/15' : 'bg-muted')}>{counts[t.key]}</span>
+            <span className={cn('ml-auto rounded-full px-1.5 text-xs tabular-nums sm:ml-0', tab === t.key ? 'bg-accent' : 'bg-muted')}>{counts[t.key]}</span>
           </button>
         ))}
       </div>
